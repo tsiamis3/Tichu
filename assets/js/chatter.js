@@ -116,6 +116,55 @@
       if (bots.length && Math.random() < 0.35) this.say(bots[0], 'chatReply', seat, 1);
     }
 
+    // ---------- Emotes (όπως στο Hearthstone): ο παίκτης διαλέγει κατηγορία, ο χαρακτήρας του λέει μια ατάκα ----------
+    // Emotes: ΜΟΝΟ οι ατάκες του ίδιου του χαρακτήρα (χωρίς τις γενικές). Χαρακτήρας χωρίς δικό του μπλοκ → οι γενικές.
+    static charEntry(ch, key) {
+      const P = Chatter.P || {};
+      const own = P[ch] || P.default || {};
+      return own[key];
+    }
+    static charLines(ch, key) {
+      const e = Chatter.charEntry(ch, key);
+      if (!e) return [];
+      return (Array.isArray(e) ? e : (e.sequence || [])).filter(x => typeof x === 'string' && x.trim());
+    }
+    // Κατηγορίες που έχει ο χαρακτήρας (με τουλάχιστον μία ατάκα)
+    static emotesFor(ch) { return Chatter.EMOTES.filter(([k]) => Chatter.charLines(ch, k).length); }
+
+    // Σε ποιον απευθύνεται το emote ({name})
+    emoteTarget(seat, key) {
+      const g = this.host.game, partner = T.partnerOf(seat), opps = [(seat + 1) % 4, (seat + 3) % 4];
+      if (!g) return null;
+      if (key === 'slow' || key === 'slow2') { const t = g.pendingDragon ? g.pendingDragon.seat : g.turn; return t != null && t !== seat ? t : null; }
+      if (['overtakePartner', 'bombPartner', 'passedDanger', 'dragonWrong', 'tichuSuccess'].includes(key)) return partner;
+      if (key === 'tichuCall' || key === 'tichuFail') return opps.find(o => g.calls[o]) ?? opps.sort((a, b) => g.hands[a].length - g.hands[b].length)[0];
+      if (key === 'chatReply') return opps[0];
+      return null;
+    }
+
+    emote(seat, key) {
+      const s = this.host.seats[seat];
+      if (!s || !Chatter.EMOTES.some(([k]) => k === key)) return;
+      const now = Date.now();
+      if (now - (s.lastEmote || 0) < 2500) return;          // όριο ρυθμού
+      const lines = Chatter.charLines(s.char, key);
+      if (!lines.length) return;
+      s.lastEmote = now;
+      const e = Chatter.charEntry(s.char, key);
+      const target = this.emoteTarget(seat, key);
+      let text;
+      if (e && !Array.isArray(e) && e.sequence) {             // ατάκες σε σειρά: η επόμενη σε κάθε πάτημα
+        s.seq = s.seq || {};
+        const i = (s.seq[key] || 0) % lines.length; s.seq[key] = i + 1; text = lines[i];
+      } else {
+        const pool = target == null ? lines.filter(l => !l.includes('{name}')) : lines;
+        text = pick(pool.length ? pool : lines);
+      }
+      text = target != null ? text.replace(/\{name\}/g, this.name(target)) : text.replace(/,?\s*\{name\}/g, '').replace(/^\s*[,.]\s*/, '');
+      this.host.emit({ t: 'say', seat, text, emote: true });
+      if (this.host.game && !this.isBot(seat)) setTimeout(() => this.reply(seat), 900);
+    }
+
     greet() {
       const bots = [0, 1, 2, 3].filter(s => this.isBot(s));
       if (bots.length) this.say(pick(bots), 'greet', null, 1, true);
@@ -160,6 +209,14 @@
 
     stop() { clearTimeout(this.slowT); }
   }
+
+  // Κατηγορίες emotes: [κλειδί στο phrases.json, ετικέτα στο μενού]
+  Chatter.EMOTES = [
+    ['greet', 'Χαιρετισμός'], ['tichuSuccess', 'Μπράβο'], ['slow', 'Βιάσου'], ['overtakePartner', 'Με έκοψες!'],
+    ['passedDanger', 'Γιατί πάσο;'], ['bombPartner', 'Βόμβα σε μένα;'], ['dragonWrong', 'Λάθος Δράκος'],
+    ['tichuCall', 'Θα δούμε…'], ['tichuFail', 'Πείραγμα'], ['bombed', 'Αουτς'], ['myBomb', 'Μπουμ!'],
+    ['myDragon', 'Δράκος!'], ['outFirst', 'Καύχημα'], ['doubleWin', 'Διπλή!'],
+  ];
 
   G.TichuChatter = Chatter;
 })(window);

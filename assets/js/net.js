@@ -89,17 +89,8 @@
 
     // Οι ατάκες δεν πρέπει ποτέ να σπάσουν το παιχνίδι
     chat(fn) { if (this.chatter) try { return fn(this.chatter); } catch (e) { console.warn('chatter', e); } }
-    // Τσατ από άνθρωπο: καθάρισμα, όριο ρυθμού, αναμετάδοση σε όλους
-    chatIn(seat, text) {
-      const s = this.seats[seat];
-      text = String(text || '').replace(/\s+/g, ' ').trim().slice(0, 200);
-      if (!s || !text) return;
-      const t = Date.now();
-      if (t - (s.lastChat || 0) < 700) return;
-      s.lastChat = t;
-      this.emit({ t: 'chat', seat, name: s.name, text });
-      if (this.game) this.chat(c => c.reply(seat));
-    }
+    // Emote από άνθρωπο (το ελεύθερο τσατ αφαιρέθηκε)
+    emote(seat, key) { this.chat(c => c.emote(seat, String(key || ''))); }
 
     emit(msg) { this.seats.forEach(s => { if (s && s.send) s.send(msg); }); }
 
@@ -161,7 +152,7 @@
             me = this.join({ name: String(msg.name || 'Παίκτης').slice(0, 18), char: msg.char }, m => { try { conn.send(m); } catch (e) {} });
             if (!me) { conn.send({ t: 'full' }); setTimeout(() => conn.close(), 300); }
           } else if (msg.t === 'act' && me) { const seat = this.seats.indexOf(me); if (seat >= 0) this.act(seat, msg.a); }
-          else if (msg.t === 'chat' && me) { const seat = this.seats.indexOf(me); if (seat >= 0) this.chatIn(seat, msg.text); }
+          else if (msg.t === 'emote' && me) { const seat = this.seats.indexOf(me); if (seat >= 0) this.emote(seat, msg.key); }
         });
         conn.on('close', () => { if (me) this.leave(me); me = null; });
       });
@@ -187,7 +178,7 @@
       peer.on('error', err => { clearTimeout(timer); onError(err.type === 'peer-unavailable' ? 'Δεν υπάρχει δωμάτιο με κωδικό ' + code : (err.type || String(err))); });
     }
     send(a) { if (this.conn && this.conn.open) this.conn.send({ t: 'act', a }); }
-    chat(text) { if (this.conn && this.conn.open) this.conn.send({ t: 'chat', text }); }
+    emote(key) { if (this.conn && this.conn.open) this.conn.send({ t: 'emote', key }); }
     close() { try { this.peer.destroy(); } catch (e) {} }
   }
 

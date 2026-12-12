@@ -451,7 +451,20 @@
     // Συννεφάκι με ατάκα δίπλα στον παίκτη
     say(seat, text, human) {
       const r = this.rel(seat);
-      if (r === 0) return;
+      if (r === 0) {
+        const ava = document.querySelector('.me-row .ava');
+        if (!ava) return;
+        document.querySelectorAll('.say.r0').forEach(x => x.remove());
+        const ar = ava.getBoundingClientRect(), el = document.createElement('div');
+        el.className = 'say r0 human';
+        el.textContent = text;
+        el.style.left = Math.max(8, ar.left) + 'px';
+        el.style.bottom = (innerHeight - ar.top + 12) + 'px';
+        document.body.appendChild(el);
+        Sfx.play('chirp');
+        setTimeout(() => { el.classList.add('bye'); setTimeout(() => el.remove(), 400); }, 3800);
+        return;
+      }
       const table = $('#table'), ava = this.seatEl(seat).querySelector('.ava');
       if (!ava) return;
       const tr = table.getBoundingClientRect(), ar = ava.getBoundingClientRect();
@@ -503,8 +516,7 @@
       queueMicrotask(() => {
         if (m.t === 'view') { this.seats = m.seats; show('game'); this.ui.render(m.v); }
         else if (m.t === 'lobby') { this.seats = m.seats; Lobby.render(m); if (!m.started) show('lobby'); }
-        else if (m.t === 'say') { Chat.add(m.seat, m.text, 'bot'); if (!$('#game').hidden && this.ui.v) this.ui.say(m.seat, m.text); }
-        else if (m.t === 'chat') { Chat.add(m.seat, m.text, 'human', m.name); if (!$('#game').hidden && this.ui.v) this.ui.say(m.seat, m.text, true); }
+        else if (m.t === 'say') { if (!$('#game').hidden && this.ui.v) this.ui.say(m.seat, m.text, m.emote); }
         else if (m.t === 'err') toast(m.err, 'err');
         else if (m.t === 'full') { toast('Το δωμάτιο είναι γεμάτο', 'err'); this.reset(); }
         else if (m.t === 'closed') { toast('Η σύνδεση με τον οικοδεσπότη χάθηκε', 'err'); this.reset(); }
@@ -547,7 +559,7 @@
       if (this.client) this.client.close();
       this.host = this.client = null;
       this.ui.v = null; this.ui.lastWish = null; $('#wish').hidden = true; $('#flash').innerHTML = '';
-      Chat.clear();
+      $('#emotes').hidden = true; document.querySelectorAll('.say.r0').forEach(x => x.remove());
       $('#panel').hidden = true;
       show('menu');
     },
@@ -616,45 +628,36 @@
     go() { this.save(); const pre = {}; for (const k of [1, 2, 3]) if (this.seats[k]) pre[k] = this.seats[k]; App.solo(pre); },
   };
 
-  // ================= Τσατ =================
-  const Chat = {
-    unread: 0,
-    quick: ['Καλή τύχη!', 'Μπράβο!', 'Ουπς…', 'Γρήγορα!', 'Συγγνώμη συμπαίκτη', 'Τι έκανες;!', 'gg'],
+  // ================= Emotes (αντί για τσατ) =================
+  // Πατάς το avatar σου → κατηγορίες ατακών του χαρακτήρα σου (χωρίς να φαίνονται οι φράσεις).
+  const Emotes = {
+    last: 0,
     init() {
-      $('#chat-chips').innerHTML = this.quick.map(q => `<button type="button">${esc(q)}</button>`).join('');
-      $('#chat-chips').onclick = e => { const b = e.target.closest('button'); if (b) this.send(b.textContent); };
-      $('#chat-form').onsubmit = e => { e.preventDefault(); const i = $('#chat-in'); this.send(i.value); i.value = ''; };
-      $('#b-chat').onclick = () => this.toggle();
-      $('#chat-close').onclick = () => this.toggle(false);
+      document.querySelector('.me-row').addEventListener('click', e => { if (e.target.closest('.seat')) this.toggle(); });
+      document.addEventListener('pointerdown', e => {
+        if (!$('#emotes').hidden && !e.target.closest('#emotes') && !e.target.closest('.me-row .seat')) this.toggle(false);
+      });
     },
-    isOpen() { return !$('#chat').hidden; },
-    toggle(on = !this.isOpen()) {
-      $('#chat').hidden = !on;
-      $('#b-chat').setAttribute('aria-expanded', on);
-      if (on) { this.unread = 0; this.badge(); const l = $('#chat-log'); l.scrollTop = l.scrollHeight; if (matchMedia('(hover: hover)').matches) $('#chat-in').focus(); }
+    myChar() { const v = App.ui.v, m = v && App.seats && App.seats[v.seat]; return m ? m.char : App.info().char; },
+    toggle(on = $('#emotes').hidden) {
+      const box = $('#emotes');
+      if (!on) { box.hidden = true; return; }
+      const list = G.TichuChatter.emotesFor(this.myChar());
+      if (!list.length) { toast('Ο χαρακτήρας σου δεν έχει ατάκες'); return; }
+      const ch = Theme.char(this.myChar());
+      box.innerHTML = `<div class="em-head"><img src="${ch.img}" alt=""><b>${esc(ch.name)}</b></div>` +
+        `<div class="em-grid">${list.map(([k, label]) => `<button type="button" class="btn" data-k="${k}" role="menuitem">${esc(label)}</button>`).join('')}</div>`;
+      box.querySelectorAll('[data-k]').forEach(b => b.onclick = () => this.send(b.dataset.k));
+      box.hidden = false;
     },
-    badge() { const d = $('#chat-dot'); d.hidden = !this.unread; d.textContent = this.unread > 9 ? '9+' : this.unread; },
-    send(text) {
-      text = String(text || '').trim();
-      if (!text) return;
-      if (App.host) App.host.chatIn(0, text);
-      else if (App.client) App.client.chat(text);
+    send(key) {
+      const now = Date.now();
+      if (now - this.last < 2500) { toast('Λίγο πιο αργά…'); return; }
+      this.last = now;
+      this.toggle(false);
+      if (App.host) App.host.emote(0, key);
+      else if (App.client) App.client.emote(key);
     },
-    add(seat, text, kind, name) {
-      const ui = App.ui, mine = ui.v && seat === ui.v.seat;
-      const who = name || (App.seats && App.seats[seat] ? App.seats[seat].name : '');
-      const el = document.createElement('div');
-      el.className = 'msg ' + (kind === 'bot' ? 'bot' : '') + (mine ? ' mine' : '');
-      const b = document.createElement('b'); b.textContent = (mine ? 'Εσύ' : who) + ':';
-      el.append(b, document.createTextNode(text)); // textContent: ποτέ HTML από άλλους
-      const log = $('#chat-log');
-      const atEnd = log.scrollHeight - log.scrollTop - log.clientHeight < 40;
-      log.appendChild(el);
-      while (log.children.length > 150) log.firstChild.remove();
-      if (atEnd || mine) log.scrollTop = log.scrollHeight;
-      if (!this.isOpen() && kind !== 'bot') { this.unread++; this.badge(); }
-    },
-    clear() { $('#chat-log').innerHTML = ''; this.unread = 0; this.badge(); this.toggle(false); },
   };
 
   const Lobby = {
@@ -695,7 +698,7 @@
     if (!G.TichuNet.webrtcOK()) $('#net-note').textContent = netHint();
 
     App.ui = new GameUI(App);
-    Chat.init();
+    Emotes.init();
     $('#btn-solo').onclick = () => Setup.open();
     $('#setup-go').onclick = () => Setup.go();
     $('#setup-back').onclick = () => show('menu');
