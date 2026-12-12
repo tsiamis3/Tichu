@@ -66,6 +66,7 @@
         return;
       }
       if (['grand', 'tichu', 'tichuSuccess', 'tichuFail'].includes(kind)) return this.play('gong'); // χωρίς δικό τους αρχείο → γκονγκ
+      if (kind === 'dog') return this.play('card');
       if (!this.ctx) return;
       const c = this.ctx, t = c.currentTime, g = c.createGain(); g.gain.value = this.vol; g.connect(c.destination);
       const tone = (f, dur, type = 'sine', vol = .2, f2) => {
@@ -615,11 +616,11 @@
     announce(evs) {
       const v = this.v;
       let snd = null;
-      const PRI = { tichuSuccess: 9, tichuFail: 9, grand: 8, tichu: 7, bomb: 6, gong: 5, card: 2, pass: 1 };
+      const PRI = { tichuSuccess: 9, tichuFail: 9, grand: 8, tichu: 7, bomb: 6, dog: 5.5, gong: 5, card: 2, pass: 1 };
       const want = k => { if (!snd || (PRI[k] || 0) > (PRI[snd] || 0)) snd = k; };
       for (const e of evs) {
         const n = this.name(e.seat);
-        if (e.k === 'play') { want(e.combo.type === 'bomb' ? 'bomb' : 'card'); if (e.combo.type === 'bomb') toast(n + ': ΒΟΜΒΑ!', 'big'); }
+        if (e.k === 'play') { want(e.combo.type === 'bomb' ? 'bomb' : e.combo.type === 'dog' ? 'dog' : 'card'); if (e.combo.type === 'bomb') toast(n + ': ΒΟΜΒΑ!', 'big'); }
         else if (e.k === 'pass') want('pass');
         else if (e.k === 'tichu') { toast(n + (e.grand ? ': ΜΕΓΑΛΟ ΤΙΤΣΟΥ!' : ': ΤΙΤΣΟΥ!'), 'big'); want(e.grand ? 'grand' : 'tichu'); }
         else if (e.k === 'wish') toast(n + ' εύχεται: ' + T.rankLabel(e.rank));

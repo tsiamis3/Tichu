@@ -198,6 +198,7 @@
   "sounds": {
     "_help": "Δικοί σου ήχοι (mp3/ogg/wav στο assets/sounds/). Κενό = ο συνθετικός ήχος του παιχνιδιού.",
     "bomb": "assets/sounds/bomb.mp3",
+    "dog": "assets/sounds/dog.mp3",
     "card": "",
     "pass": "",
     "trick": "",
