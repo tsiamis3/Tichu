@@ -52,7 +52,8 @@
     entry(seat, key) {
       key = cat(key);
       const P = Chatter.P, ch = this.host.seats[seat].char;
-      if (P[ch] && key in P[ch]) return P[ch][key];
+      // χαρακτήρας με δικές του ατάκες → ΜΟΝΟ αυτές (ό,τι λείπει = σιωπή). Χωρίς δικό του μπλοκ → οι γενικές.
+      if (P[ch]) return P[ch][key];
       return P.default && P.default[key];
     }
     lines(seat, key) {
