@@ -32,6 +32,8 @@
       <select id="target"><option value="500">500 πόντους (γρήγορο)</option><option value="1000" selected>1000 πόντους (κανονικό)</option></select></label>
     <label class="field">Δυσκολία bots
       <select id="level"><option value="easy">Εύκολα — κάνουν λάθη</option><option value="normal" selected>Κανονικά</option><option value="hard">Δύσκολα — μετράνε φύλλα και προσομοιώνουν</option></select></label>
+    <label class="field">Ταχύτητα bots
+      <select id="speed"><option value="2.2">Χαλαρή</option><option value="1.6" selected>Κανονική</option><option value="1">Γρήγορη</option></select></label>
     <label class="check"><input type="checkbox" id="chatter" checked> Τα bots πετάνε ατάκες</label>
     <button id="btn-solo" class="btn primary">Παίξε με bots</button>
     <div class="online">
@@ -71,8 +73,7 @@
     <div class="seat" data-rel="2"></div>
     <div class="seat" data-rel="3"></div>
     <div class="seat" data-rel="1"></div>
-    <div class="wish" id="wish" hidden></div>
-    <div class="center" id="center" data-drop="play"><div class="trick" id="trick"></div><div class="status" id="status"></div></div>
+    <div class="center" id="center" data-drop="play"><div class="trick" id="trick"></div><div class="flash" id="flash"></div><div class="wish" id="wish" hidden></div><div class="status" id="status"></div></div>
     <div id="recv-wrap"></div>
     <div class="panel" id="panel" hidden></div>
   </div>
@@ -83,7 +84,7 @@
     <form class="chat-form" id="chat-form"><input id="chat-in" maxlength="200" autocomplete="off" placeholder="Γράψε κάτι…" aria-label="Μήνυμα"><button class="btn primary">Στείλε</button></form>
   </aside>
   <div class="me">
-    <div class="me-row"><div class="seat" data-rel="0"></div><div class="combo" id="combo"></div></div>
+    <div class="me-row"><div class="seat" data-rel="0"></div><div class="combo" id="combo"></div><button class="btn clear" id="b-clear" hidden>Άφησέ τα</button></div>
     <div class="hand" id="hand" aria-label="Το χέρι σου"></div>
     <div class="actions">
       <button class="btn" id="b-sort">Ταξ.: αξία</button>

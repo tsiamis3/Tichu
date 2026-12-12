@@ -152,8 +152,16 @@ body:has(.hand.is-dragging) .center { border-color: rgba(226, 176, 82, .5); back
 .play .by { font-size: 12px; padding: 1px 8px; border-radius: 8px; background: rgba(0, 0, 0, .45); white-space: nowrap; }
 .play:not(:last-child) .by { display: none; }
 .status { position: absolute; bottom: -26px; left: 0; right: 0; text-align: center; font-size: 13px; color: var(--muted); text-shadow: 0 1px 2px #000; }
-.wish { position: absolute; z-index: 4; top: 8px; left: 10px; display: flex; align-items: center; gap: 6px; padding: 4px 10px; border-radius: 12px; background: rgba(0, 0, 0, .45); border: 1px solid var(--gold-d); font-size: 13px; }
-.wish b { font: 900 18px/1 var(--head); color: var(--gold); }
+.flash { position: absolute; inset: 0; pointer-events: none; z-index: 2; }
+/* ευχή: μάρκα δίπλα στα φύλλα, σβήνει όταν εκπληρωθεί */
+.wish { position: absolute; z-index: 3; left: 50%; top: 50%; transform: translateY(-74%); display: grid; justify-items: center; gap: 2px;
+  width: calc(var(--tw) * .9); min-width: 46px; padding: 6px 4px; border-radius: 12px; background: radial-gradient(circle at 50% 35%, #3a1a2a, #1a0c14);
+  border: 2px solid var(--gold); box-shadow: 0 0 18px rgba(242, 196, 90, .45); font-size: 11px; color: var(--muted); text-align: center; animation: wishIn .45s cubic-bezier(.2, .8, .2, 1); pointer-events: none; }
+.wish b { font: 900 calc(var(--tw) * .5)/1 var(--head); color: var(--gold); }
+.wish img { width: 60%; opacity: .9; }
+.wish.gone { animation: wishOut .7s forwards; }
+@keyframes wishIn { from { transform: translateY(-74%) scale(.2) rotate(-20deg); opacity: 0; } }
+@keyframes wishOut { 40% { transform: translateY(-74%) scale(1.25); opacity: 1; box-shadow: 0 0 30px 10px rgba(242, 196, 90, .8); } to { transform: translateY(-74%) scale(.1); opacity: 0; } }
 .recv { position: absolute; z-index: 5; left: 50%; top: 8px; transform: translateX(-50%); display: flex; gap: 10px; align-items: flex-end; padding: 8px 12px; border-radius: 14px; background: rgba(15, 10, 25, .88); border: 1px solid var(--gold-d); cursor: pointer; animation: pop .3s; }
 .recv figure { margin: 0; display: grid; justify-items: center; gap: 2px; font-size: 11px; color: var(--muted); }
 .recv .card { --tw: calc(var(--cw) * .6); }
@@ -188,6 +196,7 @@ body:has(.hand.is-dragging) .center { border-color: rgba(226, 176, 82, .5); back
 .me-row .seat { position: relative; width: auto; display: flex; gap: 8px; align-items: center; }
 .me-row .ava { width: 40px; height: 40px; }
 .me-row .bubble { position: static; }
+.btn.clear { min-height: 36px; padding: 2px 12px; font-size: 14px; border-color: #6a5a7e; }
 .combo { margin-left: auto; font-size: 14px; padding: 4px 10px; border-radius: 10px; background: rgba(0, 0, 0, .35); min-height: 30px; text-align: right; }
 .combo.ok { color: #9fe8b8; border: 1px solid var(--jade); }
 .combo.bad { color: #ffb4a6; }

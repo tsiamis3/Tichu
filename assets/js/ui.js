@@ -107,6 +107,7 @@
       this.sortLabel();
       $('#b-sort').onclick = () => { const m = this.hand.sortMode === 'rank' ? 'suit' : 'rank'; this.hand.sort(m); store.set('sort', m); this.sortLabel(); };
       $('#b-play').onclick = () => this.playSelected();
+      $('#b-clear').onclick = () => this.hand.clear();
       $('#b-pass').onclick = () => { this.hand.clear(); this.app.send({ type: 'pass' }); };
       $('#b-hint').onclick = () => this.hint();
       $('#b-bomb').onclick = () => this.hint(true);
@@ -133,8 +134,10 @@
       const from = new Map();
       for (const e of evs) if (e.k === 'play' && e.seat === v.seat) for (const id of e.ids) { const r = this.hand.rectOf(id); if (r) from.set(id, r); }
       // 2) μάζεμα λεβέ: τα φύλλα πετάνε προς τον νικητή
-      const won = evs.filter(e => e.k === 'trick' || e.k === 'dog' || e.k === 'roundEnd').pop();
-      if (won) this.sweepTrick(won.k === 'trick' ? won.seat : won.k === 'dog' ? won.to : null);
+      const won = evs.filter(e => e.k === 'trick' || e.k === 'roundEnd').pop();
+      if (won) this.sweepTrick(won.k === 'trick' ? won.seat : null);
+      const dog = evs.find(e => e.k === 'dog');
+      if (dog) this.showDog(dog, from);
 
       // 3) χέρι
       const exIds = v.phase === 'exchange' ? this.ex.filter(Boolean) : [];
@@ -146,6 +149,7 @@
       [0, 1, 2, 3].forEach(s => this.renderSeat(s));
       this.renderTrick(evs.filter(e => e.k === 'play').pop(), from);
       this.renderWish();
+      this.placeWish();
       this.renderPanel();
       this.renderRecv();
       this.updateActions();
@@ -205,8 +209,20 @@
       if (playEv.combo.type === 'bomb') { const t = $('#table'); t.classList.remove('shake'); void t.offsetWidth; t.classList.add('shake'); }
     }
 
-    sweepTrick(winner) {
-      const cards = [...document.querySelectorAll('#trick .card')];
+    // Ο Σκύλος κλείνει αμέσως τη λεβέ στον engine· εδώ τον δείχνουμε 1,5" στο κέντρο και μετά πάει στον συμπαίκτη
+    showDog(e, from) {
+      const box = $('#flash');
+      box.innerHTML = `<div class="play" style="--k:0"><div class="cards">${Theme.mini('dog')}</div><span class="by">${esc(this.name(e.seat))} · Σκύλος → ${esc(this.name(e.to))}</span></div>`;
+      const el = box.querySelector('.card'), to = el.getBoundingClientRect();
+      const f = from.get('dog') || this.seatEl(e.seat).querySelector('.ava').getBoundingClientRect();
+      el.animate([{ transform: `translate(${f.left + f.width / 2 - to.left - to.width / 2}px,${f.top + f.height / 2 - to.top - to.height / 2}px) scale(.5) rotate(-15deg)` }, { transform: 'none' }],
+        { duration: 420, easing: 'cubic-bezier(.2,.8,.2,1)' });
+      clearTimeout(this.dogT);
+      this.dogT = setTimeout(() => { this.sweepTrick(e.to, '#flash .card'); box.innerHTML = ''; }, 1500);
+    }
+
+    sweepTrick(winner, sel = '#trick .card') {
+      const cards = [...document.querySelectorAll(sel)];
       if (!cards.length) return;
       const target = winner != null ? this.seatEl(winner).querySelector('.ava').getBoundingClientRect() : null;
       cards.forEach((c, i) => {
@@ -222,10 +238,30 @@
       Sfx.play('trick');
     }
 
+    // Η μάρκα της ευχής κάθεται ακριβώς δεξιά από τα φύλλα στο κέντρο (ή στο κέντρο, αν δεν υπάρχουν)
+    placeWish() {
+      const w = $('#wish');
+      if (w.hidden) return;
+      const c = $('#center').getBoundingClientRect();
+      const cards = document.querySelector('#trick .play:last-child .cards') || document.querySelector('#flash .cards');
+      const ww = w.offsetWidth || 50;
+      let x = cards ? cards.getBoundingClientRect().right - c.left + 10 : (c.width - ww) / 2;
+      x = Math.max(0, Math.min(x, c.width - ww));
+      w.style.left = x + 'px';
+    }
+
     renderWish() {
       const w = $('#wish'), v = this.v;
-      w.hidden = !v.wish;
-      if (v.wish) w.innerHTML = `Ευχή <b>${T.rankLabel(v.wish)}</b>`;
+      if (v.wish) {
+        if (this.lastWish !== v.wish) { w.classList.remove('gone'); clearTimeout(this.wishT); w.hidden = false;
+          w.innerHTML = `<img src="${Theme.d.specials.mahjong.img}" alt=""><span>ευχή</span><b>${T.rankLabel(v.wish)}</b>`;
+          w.style.animation = 'none'; void w.offsetWidth; w.style.animation = ''; }
+      } else if (this.lastWish && !w.hidden) {      // εκπληρώθηκε: λάμψη και εξαφάνιση
+        w.classList.add('gone');
+        clearTimeout(this.wishT);
+        this.wishT = setTimeout(() => { w.hidden = true; w.classList.remove('gone'); }, 700);
+      } else if (!this.lastWish) w.hidden = true;
+      this.lastWish = v.wish;
     }
 
     renderRecv() {
@@ -367,6 +403,7 @@
         lbl.textContent = S.myTurn ? (S.lp.forced ? 'Ευχή: πρέπει να παίξεις ' + T.rankLabel(v.wish) : S.top ? 'Πάνω: ' + T.describe(S.top) : 'Ξεκινάς εσύ') : '';
       }
       $('#b-play').disabled = !S.ok;
+      $('#b-clear').hidden = !S.cards.length;
       $('#b-pass').disabled = !(S.myTurn && S.top && !S.lp.forced);
       $('#b-hint').disabled = !(S.myTurn && S.lp.plays.length);
       const bombs = S.play && !S.myTurn && S.top ? T.legalPlays(S.hand, S.top, null).plays.filter(p => p.combo.type === 'bomb') : [];
@@ -444,7 +481,6 @@
         else if (e.k === 'wishDone') toast('Η ευχή εκπληρώθηκε');
         else if (e.k === 'out') toast(n + ' βγήκε ' + e.place + (e.place === 1 ? 'ος!' : 'ος'));
         else if (e.k === 'dragon') toast(n + ' δίνει τον Δράκο στον/στην ' + this.name(e.to));
-        else if (e.k === 'dog') toast('Ο Σκύλος δίνει τη σειρά στον/στην ' + this.name(e.to));
         else if (e.k === 'exchanged') this.recvAck = 0;
         else if (e.k === 'roundEnd') snd = 'gong';
       }
@@ -474,8 +510,8 @@
         else if (m.t === 'closed') { toast('Η σύνδεση με τον οικοδεσπότη χάθηκε', 'err'); this.reset(); }
       });
     },
-    saveMenu() { const i = this.info(); store.set('name', i.name); store.set('char', i.char); store.set('target', $('#target').value); store.set('chatter', $('#chatter').checked); store.set('level', $('#level').value); },
-    newHost() { const h = new G.TichuNet.Host(); h.charPool = Theme.d.characters.map(c => [c.name, c.id, c.style || 'balanced']); h.level = $('#level').value; if (h.chatter) h.chatter.enabled = $('#chatter').checked; return h; },
+    saveMenu() { const i = this.info(); store.set('name', i.name); store.set('char', i.char); store.set('target', $('#target').value); store.set('chatter', $('#chatter').checked); store.set('level', $('#level').value); store.set('speed', $('#speed').value); },
+    newHost() { const h = new G.TichuNet.Host(); h.charPool = Theme.d.characters.map(c => [c.name, c.id, c.style || 'balanced']); h.level = $('#level').value; h.speed = +$('#speed').value; if (h.chatter) h.chatter.enabled = $('#chatter').checked; return h; },
     solo() {
       this.saveMenu(); Sfx.init();
       this.host = this.newHost();
@@ -509,7 +545,7 @@
       if (this.host) this.host.close();
       if (this.client) this.client.close();
       this.host = this.client = null;
-      this.ui.v = null;
+      this.ui.v = null; this.ui.lastWish = null; $('#wish').hidden = true; $('#flash').innerHTML = '';
       Chat.clear();
       $('#panel').hidden = true;
       show('menu');
@@ -586,6 +622,7 @@
     $('#target').value = store.get('target', '1000');
     $('#chatter').checked = store.get('chatter', true);
     $('#level').value = store.get('level', 'normal');
+    $('#speed').value = store.get('speed', '1.6');
     const room = new URLSearchParams(location.search).get('room') || (location.hash.match(/^#room-([A-Za-z]{4})$/) || [])[1];
     if (room) { $('#code').value = room.toUpperCase(); $('#net-note').textContent = 'Γράψε το όνομά σου και πάτα «Μπες».'; }
     if (!G.TichuNet.webrtcOK()) $('#net-note').textContent = netHint();
