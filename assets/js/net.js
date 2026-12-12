@@ -17,6 +17,7 @@
       this.speed = 1; // <1 = πιο γρήγορα bots
       this.charPool = []; // [[όνομα, id, στυλ], ...] από το theme.json
       this.level = 'normal'; // δυσκολία bots: easy | normal | hard
+      this.botUniverse = ''; // '' = όλα, αλλιώς μόνο χαρακτήρες από αυτό το universe
       this.chatter = G.TichuChatter ? new G.TichuChatter(this) : null; // ατάκες των bots
     }
 
@@ -66,8 +67,12 @@
     start(target) {
       // bots: τυχαίοι χαρακτήρες από το theme.json, όχι ίδιοι με των ανθρώπων
       const used = new Set(this.seats.filter(Boolean).map(s => s.char));
-      const all = this.charPool.length ? this.charPool : BOT_NAMES;
-      const pool = all.filter(([, c]) => !used.has(c)).sort(() => Math.random() - .5).concat(all);
+      const mix = a => a.filter(([, c]) => !used.has(c)).sort(() => Math.random() - .5);
+      const uni = this.botUniverse ? this.charPool.filter(x => x[3] === this.botUniverse) : [];
+      const rest = this.charPool.filter(x => !uni.includes(x));
+      // πρώτα (ανακατεμένοι) οι χαρακτήρες του επιλεγμένου universe, μετά οι υπόλοιποι αν δεν φτάνουν
+      const pool = this.botUniverse && uni.length ? mix(uni).concat(mix(rest)) : mix(this.charPool.length ? this.charPool : BOT_NAMES);
+      pool.push(...(this.charPool.length ? this.charPool : BOT_NAMES)); // ασφάλεια αν εξαντληθούν
       let k = 0;
       for (let i = 0; i < 4; i++) if (!this.seats[i]) { const [name, char] = pool[k++]; this.seats[i] = { name, char, kind: 'bot', ...this.makeBot(char) }; }
       this.game = new T.Game({ target });

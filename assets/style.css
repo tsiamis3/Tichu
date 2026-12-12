@@ -73,7 +73,8 @@ img { max-width: 100%; }
 .field { display: grid; gap: 4px; font-size: 14px; color: var(--muted); }
 .field input, .field select, .join input { min-height: 44px; padding: 8px 12px; border-radius: 10px; border: 2px solid #4a3e5e; background: #120f20; color: var(--ink); }
 .field input:focus, .join input:focus { border-color: var(--gold); outline: none; }
-.chars { display: grid; grid-template-columns: repeat(auto-fill, minmax(76px, 1fr)); gap: 6px; max-height: 236px; overflow-y: auto; padding: 2px; }
+.chars { display: grid; grid-template-columns: repeat(auto-fill, minmax(76px, 1fr)); gap: 6px; max-height: 260px; overflow-y: auto; padding: 2px; }
+.chars .uni { grid-column: 1 / -1; padding: 6px 2px 0; font-size: 12px; font-weight: 700; color: var(--gold); border-bottom: 1px solid #3a3150; }
 .chars label { display: grid; justify-items: center; align-content: start; gap: 2px; padding: 6px 2px; line-height: 1.2; border-radius: 12px; border: 2px solid transparent; cursor: pointer; font-size: 13px; text-align: center; }
 .chars input { position: absolute; opacity: 0; pointer-events: none; }
 .chars img { width: 100%; max-width: 64px; aspect-ratio: 1; border-radius: 50%; border: 3px solid #3a3150; }
@@ -195,6 +196,8 @@ body:has(.hand.is-dragging) .center { border-color: rgba(226, 176, 82, .5); back
 .me-row { display: flex; align-items: center; gap: 10px; min-height: 44px; }
 .me-row .seat { position: relative; width: auto; display: flex; gap: 8px; align-items: center; }
 .me-row .ava { width: 40px; height: 40px; }
+.me-row .seat { flex: none; }
+.me-row .nm { white-space: nowrap; -webkit-line-clamp: 1; }
 .me-row .bubble { position: static; }
 .btn.clear { min-height: 36px; padding: 2px 12px; font-size: 14px; border-color: #6a5a7e; }
 .combo { margin-left: auto; font-size: 14px; padding: 4px 10px; border-radius: 10px; background: rgba(0, 0, 0, .35); min-height: 30px; text-align: right; }

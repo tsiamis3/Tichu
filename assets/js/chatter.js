@@ -30,10 +30,25 @@
       if (Math.random() > Math.min(1, prob * talk)) return false;
       const now = Date.now();
       if (!force && (now - this.last < 3500 || now - this.per[seat] < 9000)) return false;
-      const P = Chatter.P, ch = this.host.seats[seat].char;
-      const lines = (P[ch] && P[ch][key]) || (P.default && P.default[key]);
+      const lines = this.lines(seat, key);
       if (!lines || !lines.length) return false;
-      const text = pick(lines).replace(/\{name\}/g, about != null ? this.name(about) : '');
+      return this.sayText(seat, pick(lines), about, now);
+    }
+
+    // Οι ατάκες ενός χαρακτήρα για μια αφορμή. Αν ο χαρακτήρας ορίζει την αφορμή αλλά μόνο με "" → σιωπή (όχι fallback).
+    entry(seat, key) {
+      const P = Chatter.P, ch = this.host.seats[seat].char;
+      if (P[ch] && key in P[ch]) return P[ch][key];
+      return P.default && P.default[key];
+    }
+    lines(seat, key) {
+      const e = this.entry(seat, key);
+      if (!e) return null;
+      const arr = Array.isArray(e) ? e : (e.sequence || []);
+      return arr.filter(x => typeof x === 'string' && x.trim());
+    }
+    sayText(seat, text, about, now = Date.now()) {
+      text = text.replace(/\{name\}/g, about != null ? this.name(about) : '');
       this.last = this.per[seat] = now;
       setTimeout(() => this.host.emit({ t: 'say', seat, text }), 550); // μετά το animation του φύλλου
       return true;
@@ -117,11 +132,26 @@
       else if (g.phase === 'exchange') waiting = [0, 1, 2, 3].find(s => !g.exchange[s] && !this.isBot(s));
       if (waiting == null || this.isBot(waiting)) return;
       const key = g.phase + ':' + waiting + ':' + g.seq;
-      const fire = (stage) => {
-        // πρώτα οι αντίπαλοι (πειράζουν), μετά ο συμπαίκτης
-        const order = [(waiting + 1) % 4, (waiting + 3) % 4].sort(() => Math.random() - .5).concat(T.partnerOf(waiting));
-        const speaker = order.find(s => this.isBot(s));
-        if (speaker != null) this.say(speaker, stage === 1 ? 'slow' : 'slow2', waiting, 1, true);
+      // πρώτα οι αντίπαλοι (πειράζουν), μετά ο συμπαίκτης
+      const order = [(waiting + 1) % 4, (waiting + 3) % 4].sort(() => Math.random() - .5).concat(T.partnerOf(waiting));
+      const speaker = order.find(s => this.isBot(s));
+      if (speaker == null) return;
+      const e = this.entry(speaker, 'slow');
+      let fire;
+      if (e && !Array.isArray(e) && e.sequence) {
+        // σειρά: λέει τις λέξεις μία-μία όσο συνεχίζει η αναμονή (π.χ. «Πρώτη… Δευτέρα… Τρίτη…»)
+        const seq = e.sequence.filter(x => typeof x === 'string' && x.trim()), every = (e.every || 6) * 1000;
+        fire = i => {
+          if (!this.enabled || i >= seq.length) return;
+          this.sayText(speaker, seq[i], waiting);
+          this.slowT = setTimeout(() => fire(i + 1), every);
+        };
+        this.slowKey = key;
+        this.slowT = setTimeout(() => fire(0), g.phase === 'play' ? 15000 : 25000);
+        return;
+      }
+      fire = (stage) => {
+        this.say(speaker, stage === 1 ? 'slow' : 'slow2', waiting, 1, true);
         if (stage === 1) this.slowT = setTimeout(() => fire(2), 20000);
       };
       this.slowKey = key;

@@ -510,8 +510,8 @@
         else if (m.t === 'closed') { toast('Η σύνδεση με τον οικοδεσπότη χάθηκε', 'err'); this.reset(); }
       });
     },
-    saveMenu() { const i = this.info(); store.set('name', i.name); store.set('char', i.char); store.set('target', $('#target').value); store.set('chatter', $('#chatter').checked); store.set('level', $('#level').value); store.set('speed', $('#speed').value); },
-    newHost() { const h = new G.TichuNet.Host(); h.charPool = Theme.d.characters.map(c => [c.name, c.id, c.style || 'balanced']); h.level = $('#level').value; h.speed = +$('#speed').value; if (h.chatter) h.chatter.enabled = $('#chatter').checked; return h; },
+    saveMenu() { const i = this.info(); store.set('name', i.name); store.set('char', i.char); store.set('target', $('#target').value); store.set('chatter', $('#chatter').checked); store.set('level', $('#level').value); store.set('speed', $('#speed').value); store.set('botuni', $('#botuni').value); },
+    newHost() { const h = new G.TichuNet.Host(); h.charPool = Theme.d.characters.map(c => [c.name, c.id, c.style || 'balanced', c.universe || '']); h.botUniverse = $('#botuni').value; h.level = $('#level').value; h.speed = +$('#speed').value; if (h.chatter) h.chatter.enabled = $('#chatter').checked; return h; },
     solo() {
       this.saveMenu(); Sfx.init();
       this.host = this.newHost();
@@ -616,7 +616,12 @@
     pet.innerHTML = Array.from({ length: 14 }, (_, i) => `<span class="petal" style="left:${(i * 53) % 110}%;animation-duration:${9 + (i * 7) % 9}s;animation-delay:-${(i * 3.1) % 12}s;transform:scale(${.6 + (i % 4) * .15})"></span>`).join('');
     // χαρακτήρες
     const saved = store.get('char', Theme.d.characters[0].id);
-    $('#chars').innerHTML = Theme.d.characters.map(c => `<label title="${esc(c.title || '')}"><input type="radio" name="char" value="${esc(c.id)}" ${c.id === saved ? 'checked' : ''}><img src="${c.img}" alt="" loading="lazy"><span>${esc(c.name)}</span></label>`).join('');
+    // χαρακτήρες ομαδοποιημένοι ανά universe
+    const unis = [...new Set(Theme.d.characters.map(c => c.universe || 'Άλλοι'))].sort((a, b) => (a === 'AI-generated-Universe') - (b === 'AI-generated-Universe'));
+    $('#chars').innerHTML = unis.map(u => `<div class="uni">${esc(u)}</div>` + Theme.d.characters.filter(c => (c.universe || 'Άλλοι') === u).map(c =>
+      `<label title="${esc(c.title || '')}"><input type="radio" name="char" value="${esc(c.id)}" ${c.id === saved ? 'checked' : ''}><img src="${c.img}" alt="" loading="lazy"><span>${esc(c.name)}</span></label>`).join('')).join('');
+    $('#botuni').innerHTML = '<option value="">Όλα τα universes</option>' + unis.map(u => `<option value="${esc(u)}">${esc(u)}</option>`).join('');
+    $('#botuni').value = store.get('botuni', '');
     if (!document.querySelector('#chars input:checked')) document.querySelector('#chars input').checked = true;
     $('#name').value = store.get('name', '');
     $('#target').value = store.get('target', '1000');

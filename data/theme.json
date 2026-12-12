@@ -70,98 +70,120 @@
       "name": "Κιτσούνε",
       "title": "η αλεπού-ξιφομάχος",
       "img": "assets/sprites/char-kitsune.svg",
-      "style": "trickster"
+      "style": "trickster",
+      "universe": "AI-generated-Universe"
     },
     {
       "id": "tanuki",
       "name": "Πόντα",
       "title": "ο τανούκι-μοναχός",
       "img": "assets/sprites/char-tanuki.svg",
-      "style": "cautious"
+      "style": "cautious",
+      "universe": "AI-generated-Universe"
     },
     {
       "id": "usagi",
       "name": "Ουσάγκι",
       "title": "ο λαγός-ρονίν",
       "img": "assets/sprites/char-usagi.svg",
-      "style": "aggressive"
+      "style": "aggressive",
+      "universe": "AI-generated-Universe"
     },
     {
       "id": "saru",
       "name": "Σάρου",
       "title": "η μαϊμού του χιονιού",
       "img": "assets/sprites/char-saru.svg",
-      "style": "gambler"
+      "style": "gambler",
+      "universe": "AI-generated-Universe"
     },
     {
       "id": "pirate",
       "name": "Καπετάν Κράκερ",
       "title": "ο παπαγάλος-πειρατής",
       "img": "assets/sprites/char-pirate.svg",
-      "style": "gambler"
+      "style": "gambler",
+      "universe": "AI-generated-Universe"
     },
     {
       "id": "detective",
       "name": "Ντετέκτιβ Νιάου",
       "title": "η γάτα του noir",
       "img": "assets/sprites/char-detective.svg",
-      "style": "cautious"
+      "style": "cautious",
+      "universe": "AI-generated-Universe"
     },
     {
       "id": "bounty",
       "name": "Κομήτης",
       "title": "ο κογιότ-κυνηγός επικηρυγμένων",
       "img": "assets/sprites/char-bounty.svg",
-      "style": "aggressive"
+      "style": "aggressive",
+      "universe": "AI-generated-Universe"
     },
     {
       "id": "wizard",
       "name": "Σοφός Χου-Χου",
       "title": "η κουκουβάγια-μάγος",
       "img": "assets/sprites/char-wizard.svg",
-      "style": "balanced"
+      "style": "balanced",
+      "universe": "AI-generated-Universe"
     },
     {
       "id": "rocker",
       "name": "Γκρουβ",
       "title": "ο λέων του ροκ",
       "img": "assets/sprites/char-rocker.svg",
-      "style": "gambler"
+      "style": "gambler",
+      "universe": "AI-generated-Universe"
     },
     {
       "id": "hero",
       "name": "Σούπερ Μπουκίτσας",
       "title": "ο χάμστερ-υπερήρωας",
       "img": "assets/sprites/char-hero.svg",
-      "style": "teamplayer"
+      "style": "teamplayer",
+      "universe": "AI-generated-Universe"
     },
     {
       "id": "robot",
       "name": "Μπλιπ-8",
       "title": "το ρετρό ρομπότ",
       "img": "assets/sprites/char-robot.svg",
-      "style": "balanced"
+      "style": "balanced",
+      "universe": "AI-generated-Universe"
     },
     {
       "id": "cowboy",
       "name": "Σερίφης Ντίλο",
       "title": "ο αρμαδίλος-καουμπόης",
       "img": "assets/sprites/char-cowboy.svg",
-      "style": "aggressive"
+      "style": "aggressive",
+      "universe": "AI-generated-Universe"
     },
     {
       "id": "vampire",
       "name": "Κόμης Φτερούγας",
       "title": "η νυχτερίδα-βρικόλακας",
       "img": "assets/sprites/char-vampire.svg",
-      "style": "bomber"
+      "style": "bomber",
+      "universe": "AI-generated-Universe"
     },
     {
       "id": "hacker",
       "name": "Γκλιτς",
       "title": "ο ρακούν-χάκερ",
       "img": "assets/sprites/char-hacker.svg",
-      "style": "trickster"
+      "style": "trickster",
+      "universe": "AI-generated-Universe"
+    },
+    {
+      "id": "rap",
+      "name": "Ο Ραπ",
+      "title": "ο μεγαλύτερος αναλυτής του κόσμου",
+      "img": "assets/sprites/char-rap.webp",
+      "style": "aggressive",
+      "universe": "MarmitoUniverse"
     }
   ],
   "table": {
@@ -169,5 +191,6 @@
     "feltDark": "#3d0f0c",
     "image": ""
   },
-  "_help_style": "style: στυλ παιχνιδιού όταν τον χαρακτήρα τον παίζει bot (βλ. data/bots.json)"
+  "_help_style": "style: στυλ παιχνιδιού όταν τον χαρακτήρα τον παίζει bot (βλ. data/bots.json)",
+  "_help_universe": "universe: σε ποιον «κόσμο» ανήκει ο χαρακτήρας. Στο μενού οι χαρακτήρες ομαδοποιούνται ανά universe και μπορείς να διαλέξεις από ποιο παίρνουν χαρακτήρες τα bots."
 }
