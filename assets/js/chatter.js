@@ -95,6 +95,12 @@
       if (r.dbl) this.sayAny([r.finish[0], r.finish[1]], 'doubleWin', null, .8);
     }
 
+    // Κάποιο bot απαντά καμιά φορά σε μήνυμα ανθρώπου
+    reply(seat) {
+      const bots = [0, 1, 2, 3].filter(s => this.isBot(s)).sort(() => Math.random() - .5);
+      if (bots.length && Math.random() < 0.35) this.say(bots[0], 'chatReply', seat, 1);
+    }
+
     greet() {
       const bots = [0, 1, 2, 3].filter(s => this.isBot(s));
       if (bots.length) this.say(pick(bots), 'greet', null, 1, true);

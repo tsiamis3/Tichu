@@ -10,7 +10,7 @@
   const card = id => T.BY_ID[id];
   const now = () => (typeof performance !== 'undefined' ? performance.now() : Date.now());
 
-  const DEFAULTS = { grand: 6, tichu: 8.5, save: 0.6, respect: 1, bombDanger: 2, bombFun: 0, dog: 3, lenWeight: 2.2, noise: 0, wish: 'high', talk: 1 };
+  const DEFAULTS = { grand: 0.66, tichu: 0.62, save: 0.6, respect: 1, bombDanger: 2, bombFun: 0, dog: 3, lenWeight: 2.2, noise: 0, wish: 'high', talk: 1 };
   const BUILTIN_LEVELS = { easy: { noise: 6, respect: 0.85, bombDanger: 0, tichuAdd: 2.5 }, normal: {}, hard: { mc: true, samples: 28, budgetMs: 350 } };
 
   class Bot {
@@ -24,7 +24,7 @@
       if (lv.noise) p.noise += lv.noise;
       if (lv.respect != null) p.respect = Math.min(p.respect, lv.respect);
       if (lv.bombDanger != null) { p.bombDanger = Math.min(p.bombDanger, lv.bombDanger); p.bombFun = 0; }
-      if (lv.tichuAdd) { p.tichu += lv.tichuAdd; p.grand += lv.tichuAdd; }
+      if (lv.tichuAdd) { p.tichu += lv.tichuAdd; p.grand += lv.tichuAdd; } // πιο δύσκολα δηλώνει
     }
 
     static async load(url = 'data/bots.json') {
@@ -79,11 +79,11 @@
       const s = v.seat, hand = v.hand.map(card), partner = T.partnerOf(s), p = this.p;
       if (v.phase === 'grand') {
         if (v.grandDecided[s]) return null;
-        return { type: 'grand', call: Bot.strength(hand) >= p.grand && !v.calls[partner] };
+        return { type: 'grand', call: this.callOk(v, p.grand) };
       }
       if (v.phase === 'exchange') {
         if (v.exchangeDone[s]) return null;
-        if (v.canTichu && !v.calls[partner] && Bot.strength(hand) >= p.tichu) return { type: 'tichu' };
+        if (v.canTichu && this.callOk(v, p.tichu)) return { type: 'tichu' };
         return { type: 'exchange', give: this.pickExchange(hand, v) };
       }
       if (v.phase !== 'play') return null;
@@ -93,7 +93,8 @@
         return { type: 'dragon', to: v.counts[a] >= v.counts[b] ? a : b };
       }
       if (v.turn !== s) return this.outOfTurnBomb(v, hand);
-      if (v.canTichu && !v.calls[partner] && Bot.strength(hand) >= p.tichu + 0.5) return { type: 'tichu' };
+      // μετά την ανταλλαγή ξανακοιτάει το χέρι (με τα φύλλα που πήρε) πριν παίξει το πρώτο του φύλλο
+      if (v.canTichu && this.callOk(v, p.tichu)) return { type: 'tichu' };
       return this.play(v, hand);
     }
 
@@ -163,7 +164,8 @@
         return this.toAction((pool.length ? pool : plays)[0], hand);
       }
       if (v.trick.topSeat === partner && !forced && Math.random() < p.respect) return { type: 'pass' };
-      const danger = oppMin <= 2 || v.calls[v.trick.topSeat];
+      // κίνδυνος: αντίπαλος σχεδόν έξω, ή αντίπαλος με Τίτσου που πλησιάζει να βγει
+      const danger = oppMin <= 2 || (v.calls[v.trick.topSeat] && v.counts[v.trick.topSeat] <= 7);
       if (normal.length) {
         const best = normal[0];
         const pricey = best.cards.some(c => c.sp === 'dragon' || c.sp === 'phoenix');
@@ -173,6 +175,44 @@
       if (bombs.length && (danger || forced || Math.random() < p.bombFun)) return this.toAction(bombs[0], hand);
       if (forced) return this.toAction(plays[0], hand);
       return { type: 'pass' };
+    }
+
+    // ---------- Πιθανότητα να βγει πρώτος (για Τίτσου / Μεγάλο Τίτσου) ----------
+    // Μοιράζει τυχαία τα υπόλοιπα φύλλα, παίζει τον γύρο ως το τέλος και μετράει πόσες φορές βγήκε πρώτο.
+    static winChance(myIds, seat, samples = 40) {
+      const known = new Set(myIds);
+      const rest = T.DECK.map(c => c.id).filter(id => !known.has(id));
+      const policy = Bot._fast || (Bot._fast = new Bot('balanced', 'normal'));
+      let first = 0, n = 0;
+      for (let k = 0; k < samples; k++) {
+        for (let i = rest.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [rest[i], rest[j]] = [rest[j], rest[i]]; }
+        const pool = rest.slice(), hands = [[], [], [], []];
+        hands[seat] = myIds.concat(pool.splice(0, 14 - myIds.length));
+        for (let s = 0; s < 4; s++) if (s !== seat) hands[s] = pool.splice(0, 14);
+        const turn = hands.findIndex(h => h.includes('mahjong'));
+        const g = T.Game.fromView({ target: 1000, scores: [0, 0], round: 1, calls: [null, null, null, null], pileIds: [[], [], [], []],
+          finish: [], trick: null, turn, wish: null, played: [] }, hands);
+        Bot.rollout(g, policy);
+        if (!g.finish.length) continue;
+        n++;
+        if (g.finish[0] === seat) first++;
+      }
+      return n ? first / n : 0;
+    }
+
+    // Μία φορά ανά χέρι (cache), γιατί το decide μπορεί να κληθεί ξανά για το ίδιο χέρι
+    // Όριο για δήλωση: αν έχει ήδη δηλώσει αντίπαλος, θέλει πολύ καλύτερο χέρι
+    callOk(v, thr) {
+      const s = v.seat;
+      if (v.calls[T.partnerOf(s)]) return false;
+      const opp = v.calls[(s + 1) % 4] || v.calls[(s + 3) % 4];
+      return this.chance(v) >= thr + (opp ? 0.15 : 0);
+    }
+
+    chance(v) {
+      const key = v.round + ':' + v.hand.slice().sort().join(',');
+      if (this._ck !== key) { this._ck = key; this._cv = Bot.winChance(v.hand, v.seat, this.lv.tichuSamples || 40); }
+      return this._cv;
     }
 
     // ---------- Monte Carlo (επίπεδο «Δύσκολα») ----------

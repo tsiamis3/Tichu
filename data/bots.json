@@ -1,8 +1,8 @@
 {
   "_help": "Στυλ παιχνιδιού των bots. Κάθε χαρακτήρας στο theme.json έχει \"style\". Ό,τι δεν ορίζεται σε ένα στυλ παίρνει την τιμή του balanced.",
   "_params": {
-    "grand": "όριο δύναμης χεριού (8 φύλλα) για Μεγάλο Τίτσου — μικρότερο = πιο τολμηρό",
-    "tichu": "όριο δύναμης χεριού (14 φύλλα) για Τίτσου",
+    "grand": "δηλώνει Μεγάλο Τίτσου αν η πιθανότητα να βγει πρώτο (με 8 φύλλα) είναι τουλάχιστον τόση (0–1)",
+    "tichu": "δηλώνει Τίτσου αν η πιθανότητα να βγει πρώτο (με 14 φύλλα) είναι τουλάχιστον τόση (0–1). Αν έχει ήδη δηλώσει αντίπαλος, θέλει +0.15",
     "save": "πιθανότητα να ΚΡΑΤΗΣΕΙ Δράκο/Φοίνικα αντί να κόψει, όταν δεν υπάρχει κίνδυνος (0–1)",
     "respect": "πιθανότητα να πει πάσο όταν κερδίζει ο συμπαίκτης (0–1)",
     "bombDanger": "ρίχνει βόμβα εκτός σειράς όταν ο αντίπαλος που κερδίζει έχει τόσα φύλλα ή λιγότερα",
@@ -14,17 +14,91 @@
     "talk": "πόσο συχνά πετάει ατάκες (1 = κανονικά)"
   },
   "styles": {
-    "balanced":   { "label": "ισορροπημένος", "grand": 6, "tichu": 8.5, "save": 0.6, "respect": 1, "bombDanger": 2, "bombFun": 0, "dog": 3, "lenWeight": 2.2, "noise": 0, "wish": "high", "talk": 1 },
-    "aggressive": { "label": "επιθετικός", "grand": 5, "tichu": 7, "save": 0.25, "bombDanger": 4, "lenWeight": 1.6, "noise": 1 },
-    "cautious":   { "label": "προσεκτικός", "grand": 7.5, "tichu": 10, "save": 0.85, "bombDanger": 1, "lenWeight": 2.6, "talk": 0.7 },
-    "gambler":    { "label": "τζογαδόρος", "grand": 4.5, "tichu": 6.5, "save": 0.4, "noise": 3, "talk": 1.3 },
-    "teamplayer": { "label": "ομαδικός", "tichu": 9, "save": 0.7, "respect": 1, "dog": 5, "bombDanger": 3 },
-    "trickster":  { "label": "απρόβλεπτος", "noise": 4, "wish": "random", "respect": 0.8, "dog": 4, "talk": 1.4 },
-    "bomber":     { "label": "βομβιστής", "tichu": 8, "bombDanger": 6, "bombFun": 0.35, "save": 0.5 }
+    "balanced": {
+      "label": "ισορροπημένος",
+      "grand": 0.66,
+      "tichu": 0.62,
+      "save": 0.6,
+      "respect": 1,
+      "bombDanger": 2,
+      "bombFun": 0,
+      "dog": 3,
+      "lenWeight": 2.2,
+      "noise": 0,
+      "wish": "high",
+      "talk": 1
+    },
+    "aggressive": {
+      "label": "επιθετικός",
+      "grand": 0.58,
+      "tichu": 0.54,
+      "save": 0.25,
+      "bombDanger": 4,
+      "lenWeight": 1.6,
+      "noise": 1
+    },
+    "cautious": {
+      "label": "προσεκτικός",
+      "grand": 0.78,
+      "tichu": 0.74,
+      "save": 0.85,
+      "bombDanger": 1,
+      "lenWeight": 2.6,
+      "talk": 0.7
+    },
+    "gambler": {
+      "label": "τζογαδόρος",
+      "grand": 0.5,
+      "tichu": 0.46,
+      "save": 0.4,
+      "noise": 3,
+      "talk": 1.3
+    },
+    "teamplayer": {
+      "label": "ομαδικός",
+      "tichu": 0.64,
+      "save": 0.7,
+      "respect": 1,
+      "dog": 5,
+      "bombDanger": 3,
+      "grand": 0.68
+    },
+    "trickster": {
+      "label": "απρόβλεπτος",
+      "noise": 4,
+      "wish": "random",
+      "respect": 0.8,
+      "dog": 4,
+      "talk": 1.4,
+      "grand": 0.62,
+      "tichu": 0.58
+    },
+    "bomber": {
+      "label": "βομβιστής",
+      "tichu": 0.62,
+      "bombDanger": 6,
+      "bombFun": 0.35,
+      "save": 0.5,
+      "grand": 0.66
+    }
   },
   "levels": {
-    "easy":   { "label": "Εύκολα",   "noise": 6, "respect": 0.85, "bombDanger": 0, "tichuAdd": 2.5 },
-    "normal": { "label": "Κανονικά" },
-    "hard":   { "label": "Δύσκολα",  "mc": true, "samples": 28, "budgetMs": 350 }
+    "easy": {
+      "label": "Εύκολα",
+      "noise": 6,
+      "respect": 0.85,
+      "bombDanger": 0,
+      "tichuAdd": 0.1,
+      "tichuSamples": 20
+    },
+    "normal": {
+      "label": "Κανονικά"
+    },
+    "hard": {
+      "label": "Δύσκολα",
+      "mc": true,
+      "samples": 28,
+      "budgetMs": 350
+    }
   }
 }

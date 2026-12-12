@@ -412,7 +412,7 @@
     }
 
     // Συννεφάκι με ατάκα δίπλα στον παίκτη
-    say(seat, text) {
+    say(seat, text, human) {
       const r = this.rel(seat);
       if (r === 0) return;
       const table = $('#table'), ava = this.seatEl(seat).querySelector('.ava');
@@ -420,7 +420,7 @@
       const tr = table.getBoundingClientRect(), ar = ava.getBoundingClientRect();
       table.querySelectorAll(`.say[data-seat="${seat}"]`).forEach(x => x.remove());
       const el = document.createElement('div');
-      el.className = 'say r' + r;
+      el.className = 'say r' + r + (human ? ' human' : '');
       el.dataset.seat = seat;
       el.textContent = text;
       const cx = ar.left - tr.left + ar.width / 2, cy = ar.top - tr.top + ar.height / 2;
@@ -467,7 +467,8 @@
       queueMicrotask(() => {
         if (m.t === 'view') { this.seats = m.seats; show('game'); this.ui.render(m.v); }
         else if (m.t === 'lobby') { this.seats = m.seats; Lobby.render(m); if (!m.started) show('lobby'); }
-        else if (m.t === 'say') { if (!$('#game').hidden && this.ui.v) this.ui.say(m.seat, m.text); }
+        else if (m.t === 'say') { Chat.add(m.seat, m.text, 'bot'); if (!$('#game').hidden && this.ui.v) this.ui.say(m.seat, m.text); }
+        else if (m.t === 'chat') { Chat.add(m.seat, m.text, 'human', m.name); if (!$('#game').hidden && this.ui.v) this.ui.say(m.seat, m.text, true); }
         else if (m.t === 'err') toast(m.err, 'err');
         else if (m.t === 'full') { toast('Το δωμάτιο είναι γεμάτο', 'err'); this.reset(); }
         else if (m.t === 'closed') { toast('Η σύνδεση με τον οικοδεσπότη χάθηκε', 'err'); this.reset(); }
@@ -509,11 +510,53 @@
       if (this.client) this.client.close();
       this.host = this.client = null;
       this.ui.v = null;
+      Chat.clear();
       $('#panel').hidden = true;
       show('menu');
     },
   };
   function netHint() { return G.TichuNet.webrtcOK() ? '' : 'Αυτός ο browser/η προβολή δεν επιτρέπει WebRTC — άνοιξε το site από το GitHub Pages.'; }
+
+  // ================= Τσατ =================
+  const Chat = {
+    unread: 0,
+    quick: ['Καλή τύχη!', 'Μπράβο!', 'Ουπς…', 'Γρήγορα!', 'Συγγνώμη συμπαίκτη', 'Τι έκανες;!', 'gg'],
+    init() {
+      $('#chat-chips').innerHTML = this.quick.map(q => `<button type="button">${esc(q)}</button>`).join('');
+      $('#chat-chips').onclick = e => { const b = e.target.closest('button'); if (b) this.send(b.textContent); };
+      $('#chat-form').onsubmit = e => { e.preventDefault(); const i = $('#chat-in'); this.send(i.value); i.value = ''; };
+      $('#b-chat').onclick = () => this.toggle();
+      $('#chat-close').onclick = () => this.toggle(false);
+    },
+    isOpen() { return !$('#chat').hidden; },
+    toggle(on = !this.isOpen()) {
+      $('#chat').hidden = !on;
+      $('#b-chat').setAttribute('aria-expanded', on);
+      if (on) { this.unread = 0; this.badge(); const l = $('#chat-log'); l.scrollTop = l.scrollHeight; if (matchMedia('(hover: hover)').matches) $('#chat-in').focus(); }
+    },
+    badge() { const d = $('#chat-dot'); d.hidden = !this.unread; d.textContent = this.unread > 9 ? '9+' : this.unread; },
+    send(text) {
+      text = String(text || '').trim();
+      if (!text) return;
+      if (App.host) App.host.chatIn(0, text);
+      else if (App.client) App.client.chat(text);
+    },
+    add(seat, text, kind, name) {
+      const ui = App.ui, mine = ui.v && seat === ui.v.seat;
+      const who = name || (App.seats && App.seats[seat] ? App.seats[seat].name : '');
+      const el = document.createElement('div');
+      el.className = 'msg ' + (kind === 'bot' ? 'bot' : '') + (mine ? ' mine' : '');
+      const b = document.createElement('b'); b.textContent = (mine ? 'Εσύ' : who) + ':';
+      el.append(b, document.createTextNode(text)); // textContent: ποτέ HTML από άλλους
+      const log = $('#chat-log');
+      const atEnd = log.scrollHeight - log.scrollTop - log.clientHeight < 40;
+      log.appendChild(el);
+      while (log.children.length > 150) log.firstChild.remove();
+      if (atEnd || mine) log.scrollTop = log.scrollHeight;
+      if (!this.isOpen() && kind !== 'bot') { this.unread++; this.badge(); }
+    },
+    clear() { $('#chat-log').innerHTML = ''; this.unread = 0; this.badge(); this.toggle(false); },
+  };
 
   const Lobby = {
     render(m) {
@@ -548,6 +591,7 @@
     if (!G.TichuNet.webrtcOK()) $('#net-note').textContent = netHint();
 
     App.ui = new GameUI(App);
+    Chat.init();
     $('#btn-solo').onclick = () => App.solo();
     $('#btn-host').onclick = () => App.hostRoom();
     $('#btn-join').onclick = () => App.join();
