@@ -15,11 +15,13 @@
       this.peer = null;
       this.onLobby = () => {};
       this.speed = 1; // <1 = πιο γρήγορα bots
-      this.charPool = []; // [[όνομα, id], ...] από το theme.json
+      this.charPool = []; // [[όνομα, id, στυλ], ...] από το theme.json
+      this.level = 'normal'; // δυσκολία bots: easy | normal | hard
       this.chatter = G.TichuChatter ? new G.TichuChatter(this) : null; // ατάκες των bots
     }
 
-    meta() { return this.seats.map(s => s && { name: s.name, char: s.char, kind: s.kind }); }
+    meta() { return this.seats.map(s => s && { name: s.name, char: s.char, kind: s.kind, style: s.kind === 'bot' ? s.style : undefined }); }
+    makeBot(char) { const e = this.charPool.find(x => x[1] === char); const style = (e && e[2]) || 'balanced'; return { style, bot: new G.TichuBot(style, this.level) }; }
 
     addLocal(info, send) { this.seats[0] = { ...info, kind: 'local', send }; return 0; }
 
@@ -42,7 +44,7 @@
     leave(obj) {
       const seat = this.seats.indexOf(obj), s = obj;
       if (seat < 0 || s.kind !== 'remote') return;
-      if (this.game) this.seats[seat] = { name: s.name + ' (bot)', char: s.char, kind: 'bot', bot: new G.TichuBot(), prev: s.name };
+      if (this.game) this.seats[seat] = { name: s.name + ' (bot)', char: s.char, kind: 'bot', ...this.makeBot(s.char), prev: s.name };
       else this.seats[seat] = null;
       this.lobbyChanged();
       if (this.game) { this.broadcast(); this.schedule(); }
@@ -67,7 +69,7 @@
       const all = this.charPool.length ? this.charPool : BOT_NAMES;
       const pool = all.filter(([, c]) => !used.has(c)).sort(() => Math.random() - .5).concat(all);
       let k = 0;
-      for (let i = 0; i < 4; i++) if (!this.seats[i]) { const [name, char] = pool[k++]; this.seats[i] = { name, char, kind: 'bot', bot: new G.TichuBot() }; }
+      for (let i = 0; i < 4; i++) if (!this.seats[i]) { const [name, char] = pool[k++]; this.seats[i] = { name, char, kind: 'bot', ...this.makeBot(char) }; }
       this.game = new T.Game({ target });
       this.lobbyChanged();
       this.broadcast();
@@ -104,11 +106,11 @@
       if (!g || g.phase === 'roundEnd' || g.phase === 'gameEnd') return;
       this.seats.forEach((s, i) => {
         if (!s || s.kind !== 'bot') return;
-        const a = s.bot.decide(g.view(i));
-        if (!a) return;
+        const v = g.view(i);
+        if (!s.bot.wants(v)) return;
         let delay = 450 + Math.random() * 500;
-        if (g.phase === 'play') delay = a.type === 'pass' ? 650 : 900 + Math.random() * 400;
-        if (g.phase === 'play' && g.turn !== i) delay = 1200; // βόμβα εκτός σειράς: λίγο χρόνο στους ανθρώπους
+        if (g.phase === 'play') delay = 800 + Math.random() * 500;
+        if (g.phase === 'play' && g.turn !== i && !(g.pendingDragon && g.pendingDragon.seat === i)) delay = 1200; // βόμβα εκτός σειράς: λίγο χρόνο στους ανθρώπους
         delay *= this.speed;
         this.timers.push(setTimeout(() => {
           const a2 = s.bot.decide(this.game.view(i)); // ξανα-αποφασίζει με την τρέχουσα κατάσταση

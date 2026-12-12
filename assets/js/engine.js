@@ -208,6 +208,7 @@
       this.wish = null;
       this.pendingDragon = null;
       this.roundPts = null;
+      this.playedIds = [];
       this.ev({ k: 'round', n: this.round });
     }
 
@@ -296,6 +297,7 @@
       // εφαρμογή
       this.hands[s] = hand.filter(c => !ids.includes(c.id));
       this.played[s] = true;
+      this.playedIds.push(...ids);
       if (!this.trick) this.trick = { plays: [], top: null, topSeat: null, passed: [] };
       this.trick.plays.push({ seat: s, ids: ids.slice(), combo });
       this.trick.top = combo; this.trick.topSeat = s; this.trick.passed = [];
@@ -380,6 +382,21 @@
       this.ev({ k: 'roundEnd', total });
     }
 
+    // Ανακατασκευή παιχνιδιού από ένα view + υποθετικά χέρια (για προσομοιώσεις Monte Carlo των bots)
+    static fromView(v, hands) {
+      const g = Object.create(Game.prototype);
+      Object.assign(g, {
+        target: v.target, scores: v.scores.slice(), history: [], round: v.round, seq: 0, events: [], phase: 'play',
+        hands: hands.map(h => h.map(id => BY_ID[id])), rest: [[], [], [], []],
+        grandDecided: [true, true, true, true], calls: v.calls.slice(), played: [true, true, true, true],
+        exchange: [null, null, null, null], received: [null, null, null, null],
+        piles: v.pileIds.map(p => p.map(id => BY_ID[id])), finish: v.finish.slice(),
+        trick: v.trick ? { plays: v.trick.plays.map(p => ({ seat: p.seat, ids: p.ids.slice(), combo: p.combo })), top: v.trick.top, topSeat: v.trick.topSeat, passed: v.trick.passed.slice() } : null,
+        turn: v.turn, wish: v.wish, pendingDragon: null, roundPts: null, playedIds: v.played.slice(),
+      });
+      return g;
+    }
+
     // Τι βλέπει ο παίκτης s (τα χέρια των άλλων κρύβονται).
     view(s) {
       return {
@@ -395,6 +412,10 @@
         turn: this.turn, wish: this.wish,
         finish: this.finish.slice(),
         piles: this.piles.map(p => p.length),
+        // δημόσια πληροφορία (όλοι τα είδαν): ό,τι παίχτηκε στον γύρο και ποιος πήρε ποιες λεβέ
+        played: this.playedIds.slice(),
+        pileIds: this.piles.map(p => p.map(c => c.id)),
+        gave: this.exchange[s] ? this.exchange[s].slice() : null, // τι έδωσα εγώ στην ανταλλαγή
         pendingDragon: this.pendingDragon ? { seat: this.pendingDragon.seat } : null,
         scores: this.scores.slice(), history: this.history.slice(-12), roundPts: this.roundPts,
         events: this.events.slice(), seq: this.seq,

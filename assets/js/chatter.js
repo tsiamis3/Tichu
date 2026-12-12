@@ -25,7 +25,9 @@
 
     // Επιστρέφει true αν μίλησε. force = αγνοεί το cooldown (π.χ. αργοπορία)
     say(seat, key, about, prob = 1, force = false) {
-      if (!this.enabled || !Chatter.P || seat == null || !this.isBot(seat) || Math.random() > prob) return false;
+      if (!this.enabled || !Chatter.P || seat == null || !this.isBot(seat)) return false;
+      const talk = (this.host.seats[seat].bot && this.host.seats[seat].bot.p.talk) || 1; // ομιλητικότητα του στυλ
+      if (Math.random() > Math.min(1, prob * talk)) return false;
       const now = Date.now();
       if (!force && (now - this.last < 3500 || now - this.per[seat] < 9000)) return false;
       const P = Chatter.P, ch = this.host.seats[seat].char;
