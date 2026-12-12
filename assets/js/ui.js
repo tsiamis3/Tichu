@@ -46,7 +46,7 @@
 
   // ================= Ήχοι (συνθετικοί, χωρίς αρχεία) =================
   const Sfx = {
-    on: store.get('sound', true), ctx: null,
+    vol: store.get('vol.sfx', 0.9), get on() { return this.vol > 0.001; }, ctx: null,
     init() { if (!this.ctx) try { this.ctx = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) {} },
     files: {},
     // Δικοί σου ήχοι από data/theme.json → sounds (αλλιώς οι συνθετικοί)
@@ -59,7 +59,7 @@
       if (f) {
         try {
           if (this.cur) { this.cur.pause(); this.cur = null; }      // να μη μπλέκονται τα μεγάλα ηχητικά
-          const a = this.cur = f.cloneNode(); a.volume = .9;
+          const a = this.cur = f.cloneNode(); a.volume = Math.min(1, this.vol);
           Music.duck(true); a.onended = a.onpause = () => Music.duck(false);
           const pr = a.play(); if (pr) pr.catch(() => {});
         } catch (e) {}
@@ -67,7 +67,7 @@
       }
       if (['grand', 'tichu', 'tichuSuccess', 'tichuFail'].includes(kind)) return this.play('gong'); // χωρίς δικό τους αρχείο → γκονγκ
       if (!this.ctx) return;
-      const c = this.ctx, t = c.currentTime, g = c.createGain(); g.connect(c.destination);
+      const c = this.ctx, t = c.currentTime, g = c.createGain(); g.gain.value = this.vol; g.connect(c.destination);
       const tone = (f, dur, type = 'sine', vol = .2, f2) => {
         const o = c.createOscillator(), gg = c.createGain(); o.type = type; o.frequency.setValueAtTime(f, t);
         if (f2) o.frequency.exponentialRampToValueAtTime(f2, t + dur);
@@ -87,7 +87,7 @@
   // ================= Μουσική υπόκρουσης =================
   // Προτεραιότητα: αρχείο του παίκτη (IndexedDB, μόνο τοπικά) → theme.json "music" → συνθετική ιαπωνική μουσική.
   const Music = {
-    on: store.get('music', false), vol: 0.35, el: null, src: null, ctx: null, gain: null, timer: null,
+    vol: store.get('vol.music', 0.35), get on() { return this.vol > 0.001; }, el: null, src: null, ctx: null, gain: null, timer: null,
     db() {
       return new Promise((res, rej) => {
         try { const r = indexedDB.open('tichu', 1); r.onupgradeneeded = () => r.result.createObjectStore('files'); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); }
@@ -114,7 +114,7 @@
       const was = this.playing();
       this.stop();
       this.src = src;
-      $('#music-name').textContent = name ? '♪ ' + name : (src ? 'Από το theme.json' : 'Ιαπωνική (του παιχνιδιού)');
+      $('#music-name').textContent = name ? '♪ ' + name : 'Ιαπωνική (του παιχνιδιού)';
       $('#music-clear').hidden = !name;
       if (was || this.on) this.start();
     },
@@ -128,8 +128,12 @@
       } else this.ambient();
     },
     stop() { if (this.el) this.el.pause(); clearTimeout(this.timer); this.timer = null; if (this.gain) this.gain.gain.value = 0; },
-    toggle() { this.on = !this.on; store.set('music', this.on); this.on ? this.start() : this.stop(); this.ui(); },
-    ui() { const b = $('#b-music'); b.setAttribute('aria-pressed', this.on); b.style.opacity = this.on ? 1 : .45; },
+    setVol(v) {
+      this.vol = v; store.set('vol.music', v);
+      if (!this.on) { this.stop(); return; }
+      if (this.el) this.el.volume = v;
+      if (!this.playing()) this.start();
+    },
     duck(on) { if (this.el) this.el.volume = on ? this.vol * .35 : this.vol; if (this.gain) this.gain.gain.value = on ? .35 : (this.on ? 1 : 0); },
     // Συνθετική μουσική: πεντατονική «in» (D Eb G A Bb), νότες σαν koto με ηχώ, κι ένα χαμηλό drone
     ambient() {
@@ -164,6 +168,26 @@
     },
   };
 
+  // ================= Ένταση (πάνω δεξιά, σε όλες τις οθόνες) =================
+  const Vol = {
+    init() {
+      const pm = $('#vol-music'), ps = $('#vol-sfx');
+      pm.value = Math.round(Music.vol * 100); ps.value = Math.round(Sfx.vol * 100);
+      const show = () => { $('#vol-music-v').textContent = pm.value; $('#vol-sfx-v').textContent = ps.value; this.icons(); };
+      pm.oninput = () => { Music.setVol(pm.value / 100); show(); };
+      ps.oninput = () => { Sfx.vol = ps.value / 100; store.set('vol.sfx', Sfx.vol); show(); };
+      ps.onchange = () => { Sfx.init(); Sfx.play('card'); };            // δείγμα ήχου
+      for (const id of ['#b-vol', '#b-vol-float']) $(id).onclick = e => { e.stopPropagation(); this.toggle(); };
+      document.addEventListener('pointerdown', e => { if (!$('#vol-panel').hidden && !e.target.closest('#vol-panel') && !e.target.closest('.vol-btn')) this.toggle(false); });
+      show();
+    },
+    toggle(on = $('#vol-panel').hidden) {
+      $('#vol-panel').hidden = !on;
+      document.querySelectorAll('.vol-btn').forEach(b => b.setAttribute('aria-expanded', on));
+    },
+    icons() { const silent = !Music.on && !Sfx.on; document.querySelectorAll('.vol-btn .wave').forEach(w => w.style.opacity = silent ? .15 : 1); },
+  };
+
   function toast(text, kind) {
     const el = document.createElement('div');
     el.className = 'toast' + (kind ? ' ' + kind : '');
@@ -180,7 +204,7 @@
   }
   function closeModal() { $('#modal').hidden = true; }
 
-  function show(id) { for (const s of ['menu', 'setup', 'lobby', 'game']) $('#' + s).hidden = s !== id; }
+  function show(id) { for (const s of ['menu', 'setup', 'lobby', 'game']) $('#' + s).hidden = s !== id; $('#b-vol-float').hidden = id === 'game'; }
 
   // ================= Οθόνη παιχνιδιού =================
   class GameUI {
@@ -845,15 +869,14 @@
     };
     // μουσική
     if (!(await Music.loadOwn())) Music.setSrc((Theme.d.music || [])[0] || null, null);
-    Music.ui();
-    $('#b-music').onclick = () => Music.toggle();
+    Vol.init();
     $('#music-file').onchange = e => { const f = e.target.files[0]; if (f) { Music.saveOwn(f); toast('Μουσική: ' + f.name); } e.target.value = ''; };
     $('#music-clear').onclick = () => Music.clearOwn();
     // ο browser επιτρέπει ήχο μόνο μετά από κλικ: ξεκίνα τη μουσική στο πρώτο κλικ αν είναι ανοιχτή
-    document.addEventListener('pointerdown', () => { if (Music.on && !Music.playing()) Music.start(); }, { once: true });
-    const snd = () => { $('#snd-wave').style.opacity = Sfx.on ? 1 : .15; };
-    snd();
-    $('#b-sound').onclick = () => { Sfx.on = !Sfx.on; store.set('sound', Sfx.on); Sfx.init(); snd(); };
+    // μουσική από την αρχή: δοκιμάζει αμέσως, κι αν ο browser το μπλοκάρει, ξεκινά με το πρώτο άγγιγμα/πλήκτρο
+    Music.start();
+    const kick = () => { Sfx.init(); if (Music.on && !Music.playing()) Music.start(); if (Music.playing()) { removeEventListener('pointerdown', kick, true); removeEventListener('keydown', kick, true); } };
+    addEventListener('pointerdown', kick, true); addEventListener('keydown', kick, true);
     document.addEventListener('keydown', e => {
       if ($('#game').hidden || e.target.matches('input')) return;
       if (e.key === 'p' || e.key === 'P') $('#b-pass').disabled || $('#b-pass').click();

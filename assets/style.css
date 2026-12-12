@@ -254,6 +254,14 @@ body:has(.hand.is-dragging) .center { border-color: rgba(226, 176, 82, .5); back
 .check { display: flex; align-items: center; gap: 10px; min-height: 44px; font-size: 15px; cursor: pointer; }
 .check input { width: 22px; height: 22px; accent-color: var(--sun); }
 
+/* ένταση */
+.vol-float { position: fixed; z-index: 45; top: max(10px, env(safe-area-inset-top)); right: 10px; background: rgba(20, 14, 30, .75); color: var(--ink); }
+.vol-panel { position: fixed; z-index: 46; top: 56px; right: 8px; width: min(300px, calc(100vw - 16px)); display: grid; gap: 10px; padding: 12px 14px; border-radius: 14px;
+  background: rgba(18, 12, 28, .97); border: 2px solid var(--gold); box-shadow: 0 14px 40px rgba(0, 0, 0, .6); animation: pop .18s; transform-origin: 100% 0; }
+.vol-row { display: grid; grid-template-columns: 72px minmax(0, 1fr) 34px; align-items: center; gap: 8px; font-size: 14px; min-height: 40px; }
+.vol-row b { text-align: right; color: var(--gold); font-variant-numeric: tabular-nums; }
+.vol-row input { width: 100%; accent-color: var(--gold); height: 28px; }
+
 /* emotes */
 .me { position: relative; }
 .me-row .seat { cursor: pointer; border-radius: 30px; padding: 2px 10px 2px 2px; transition: background .2s; }
