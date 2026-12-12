@@ -57,6 +57,7 @@
       };
       if (kind === 'card') { tone(900, .07, 'triangle', .18, 300); tone(180, .09, 'sine', .25); }
       else if (kind === 'pass') tone(420, .12, 'sine', .08, 380);
+      else if (kind === 'chirp') { tone(700, .06, 'sine', .06, 900); }
       else if (kind === 'trick') { tone(300, .25, 'triangle', .12, 900); }
       else if (kind === 'turn') { tone(660, .12, 'sine', .1); setTimeout(() => this.play('_t2'), 110); }
       else if (kind === '_t2') tone(990, .16, 'sine', .1);
@@ -410,6 +411,27 @@
       document.querySelectorAll('#modal [data-w]').forEach(b => b.onclick = () => { closeModal(); this.app.send({ type: 'play', ids, wish: +b.dataset.w }); });
     }
 
+    // Συννεφάκι με ατάκα δίπλα στον παίκτη
+    say(seat, text) {
+      const r = this.rel(seat);
+      if (r === 0) return;
+      const table = $('#table'), ava = this.seatEl(seat).querySelector('.ava');
+      if (!ava) return;
+      const tr = table.getBoundingClientRect(), ar = ava.getBoundingClientRect();
+      table.querySelectorAll(`.say[data-seat="${seat}"]`).forEach(x => x.remove());
+      const el = document.createElement('div');
+      el.className = 'say r' + r;
+      el.dataset.seat = seat;
+      el.textContent = text;
+      const cx = ar.left - tr.left + ar.width / 2, cy = ar.top - tr.top + ar.height / 2;
+      if (r === 2) { el.style.left = cx + 'px'; el.style.top = (ar.bottom - tr.top + 30) + 'px'; }
+      else if (r === 3) { el.style.left = '8px'; el.style.top = (ar.bottom - tr.top + 46) + 'px'; el.style.setProperty('--tx', (cx - 8 - 7) + 'px'); }
+      else { el.style.right = '8px'; el.style.top = (ar.bottom - tr.top + 46) + 'px'; el.style.setProperty('--tx', (tr.width - cx - 8 - 7) + 'px'); }
+      table.appendChild(el);
+      Sfx.play('chirp');
+      setTimeout(() => { el.classList.add('bye'); setTimeout(() => el.remove(), 400); }, 3800);
+    }
+
     announce(evs) {
       const v = this.v;
       let snd = null;
@@ -445,15 +467,17 @@
       queueMicrotask(() => {
         if (m.t === 'view') { this.seats = m.seats; show('game'); this.ui.render(m.v); }
         else if (m.t === 'lobby') { this.seats = m.seats; Lobby.render(m); if (!m.started) show('lobby'); }
+        else if (m.t === 'say') { if (!$('#game').hidden && this.ui.v) this.ui.say(m.seat, m.text); }
         else if (m.t === 'err') toast(m.err, 'err');
         else if (m.t === 'full') { toast('Το δωμάτιο είναι γεμάτο', 'err'); this.reset(); }
         else if (m.t === 'closed') { toast('Η σύνδεση με τον οικοδεσπότη χάθηκε', 'err'); this.reset(); }
       });
     },
-    saveMenu() { const i = this.info(); store.set('name', i.name); store.set('char', i.char); store.set('target', $('#target').value); },
+    saveMenu() { const i = this.info(); store.set('name', i.name); store.set('char', i.char); store.set('target', $('#target').value); store.set('chatter', $('#chatter').checked); },
+    newHost() { const h = new G.TichuNet.Host(); if (h.chatter) h.chatter.enabled = $('#chatter').checked; return h; },
     solo() {
       this.saveMenu(); Sfx.init();
-      this.host = new G.TichuNet.Host();
+      this.host = this.newHost();
       this.host.addLocal(this.info(), m => this.onMsg(m));
       this.host.start(+$('#target').value);
     },
@@ -461,7 +485,7 @@
       this.saveMenu(); Sfx.init();
       const note = $('#net-note');
       note.className = 'note'; note.textContent = 'Άνοιγμα δωματίου…';
-      const h = this.host = new G.TichuNet.Host();
+      const h = this.host = this.newHost();
       h.addLocal(this.info(), m => this.onMsg(m));
       h.onLobby = m => this.onMsg(m);
       let done = false;
@@ -506,7 +530,7 @@
   };
 
   async function boot() {
-    try { await Theme.load(); }
+    try { await Promise.all([Theme.load(), G.TichuChatter.load()]); }
     catch (e) { document.body.innerHTML = '<p style="padding:20px">Δεν φορτώθηκε το data/theme.json (' + esc(e.message) + '). Αν άνοιξες το αρχείο απευθείας, τρέξε έναν τοπικό server: <code>python -m http.server</code></p>'; return; }
     // πέταλα
     const pet = $('#petals');
@@ -517,6 +541,7 @@
     if (!document.querySelector('#chars input:checked')) document.querySelector('#chars input').checked = true;
     $('#name').value = store.get('name', '');
     $('#target').value = store.get('target', '1000');
+    $('#chatter').checked = store.get('chatter', true);
     const room = new URLSearchParams(location.search).get('room') || (location.hash.match(/^#room-([A-Za-z]{4})$/) || [])[1];
     if (room) { $('#code').value = room.toUpperCase(); $('#net-note').textContent = 'Γράψε το όνομά σου και πάτα «Μπες».'; }
     if (!G.TichuNet.webrtcOK()) $('#net-note').textContent = netHint();

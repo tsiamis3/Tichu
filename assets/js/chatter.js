@@ -1,0 +1,127 @@
+// chatter.js — Οι ατάκες των bots. Τρέχει στον Host (βλέπει όλη την κατάσταση) και στέλνει {t:'say'} σε όλους.
+// Οι φράσεις είναι στο data/phrases.json (ανά χαρακτήρα, με fallback στο "default").
+(function (G) {
+  'use strict';
+  const T = G.Tichu;
+  const pick = a => a[Math.floor(Math.random() * a.length)];
+
+  class Chatter {
+    constructor(host) {
+      this.host = host;
+      this.enabled = true;
+      this.last = 0;                 // κοινό cooldown: να μη μιλάνε όλοι μαζί
+      this.per = [0, 0, 0, 0];       // cooldown ανά bot
+      this.slowT = null;
+      this.slowKey = null;
+    }
+
+    static async load(url = 'data/phrases.json') {
+      try { const r = await fetch(url, { cache: 'no-cache' }); Chatter.P = r.ok ? await r.json() : {}; }
+      catch (e) { Chatter.P = {}; }
+    }
+
+    isBot(s) { const x = this.host.seats[s]; return !!x && x.kind === 'bot'; }
+    name(s) { const x = this.host.seats[s]; return x ? x.name.replace(/ \(bot\)$/, '') : ''; }
+
+    // Επιστρέφει true αν μίλησε. force = αγνοεί το cooldown (π.χ. αργοπορία)
+    say(seat, key, about, prob = 1, force = false) {
+      if (!this.enabled || !Chatter.P || seat == null || !this.isBot(seat) || Math.random() > prob) return false;
+      const now = Date.now();
+      if (!force && (now - this.last < 3500 || now - this.per[seat] < 9000)) return false;
+      const P = Chatter.P, ch = this.host.seats[seat].char;
+      const lines = (P[ch] && P[ch][key]) || (P.default && P.default[key]);
+      if (!lines || !lines.length) return false;
+      const text = pick(lines).replace(/\{name\}/g, about != null ? this.name(about) : '');
+      this.last = this.per[seat] = now;
+      setTimeout(() => this.host.emit({ t: 'say', seat, text }), 550); // μετά το animation του φύλλου
+      return true;
+    }
+
+    // Ένα bot από τη λίστα (με σειρά προτίμησης) που μπορεί να μιλήσει
+    sayAny(seats, key, about, prob) {
+      for (const s of seats) if (this.isBot(s) && this.say(s, key, about, prob)) return true;
+      return false;
+    }
+
+    // ---------- πριν/μετά από κάθε κίνηση ----------
+    before(seat, a) {
+      const g = this.host.game, t = g.trick;
+      const pre = { topSeat: t ? t.topSeat : null, top: t ? t.top : null, counts: g.hands.map(h => h.length), finish: g.finish.length, phase: g.phase };
+      if (a.type === 'pass' && t && T.team(t.topSeat) !== T.team(seat)) {
+        const beat = T.legalPlays(g.hands[seat], t.top, null).plays.length > 0;
+        pre.danger = beat && g.hands[t.topSeat].length <= 2;
+      }
+      return pre;
+    }
+
+    after(seat, a, pre) {
+      const g = this.host.game, partner = T.partnerOf(seat);
+      const opps = [(seat + 1) % 4, (seat + 3) % 4].sort(() => Math.random() - .5);
+      if (a.type === 'play') {
+        const last = g.events[g.events.length - 1];
+        const play = [...g.events].reverse().find(e => e.k === 'play' && e.seat === seat);
+        const combo = play && play.combo;
+        if (!combo) return;
+        const stillIn = g.hands[seat].length > 0;
+        if (pre.topSeat === partner && stillIn) this.say(partner, combo.type === 'bomb' ? 'bombPartner' : 'overtakePartner', seat, .85);
+        else if (combo.type === 'bomb' && pre.topSeat != null) {
+          Math.random() < .5 ? (this.say(pre.topSeat, 'bombed', seat, .8) || this.say(seat, 'myBomb', null, .8))
+            : (this.say(seat, 'myBomb', null, .8) || this.say(pre.topSeat, 'bombed', seat, .8));
+        } else if (combo.type === 'single' && combo.rank === 15) this.say(seat, 'myDragon', null, .45);
+        if (g.finish.length === 1 && g.finish[0] === seat && pre.finish === 0) this.say(seat, 'outFirst', null, .8);
+        if (last && last.k === 'roundEnd') this.roundEnd();
+      } else if (a.type === 'pass') {
+        if (pre.danger) this.say(partner, 'passedDanger', seat, .85);
+      } else if (a.type === 'tichu' || (a.type === 'grand' && a.call)) {
+        this.sayAny(opps, 'tichuCall', seat, .75);
+      } else if (a.type === 'dragon') {
+        const other = [(seat + 1) % 4, (seat + 3) % 4].find(s => s !== a.to);
+        const toCount = g.hands[a.to].length, otherCount = g.hands[other].length;
+        if (toCount > 0 && otherCount > 0 && toCount < otherCount) this.say(partner, 'dragonWrong', seat, .85);
+      }
+    }
+
+    roundEnd() {
+      const g = this.host.game, r = g.roundPts;
+      if (!r) return;
+      for (let s = 0; s < 4; s++) if (r.calls[s] && r.finish[0] !== s) {
+        if (this.sayAny([(s + 1) % 4, (s + 3) % 4], 'tichuFail', s, .9)) return;
+      }
+      for (let s = 0; s < 4; s++) if (r.calls[s] && r.finish[0] === s) {
+        if (this.say(T.partnerOf(s), 'tichuSuccess', s, .8)) return;
+      }
+      if (r.dbl) this.sayAny([r.finish[0], r.finish[1]], 'doubleWin', null, .8);
+    }
+
+    greet() {
+      const bots = [0, 1, 2, 3].filter(s => this.isBot(s));
+      if (bots.length) this.say(pick(bots), 'greet', null, 1, true);
+    }
+
+    // ---------- αργοπορία ----------
+    watchSlow() {
+      clearTimeout(this.slowT);
+      const g = this.host.game;
+      if (!g || !this.enabled) return;
+      let waiting = null;
+      if (g.phase === 'play') waiting = g.pendingDragon ? g.pendingDragon.seat : g.turn;
+      else if (g.phase === 'grand') waiting = [0, 1, 2, 3].find(s => !g.grandDecided[s] && !this.isBot(s));
+      else if (g.phase === 'exchange') waiting = [0, 1, 2, 3].find(s => !g.exchange[s] && !this.isBot(s));
+      if (waiting == null || this.isBot(waiting)) return;
+      const key = g.phase + ':' + waiting + ':' + g.seq;
+      const fire = (stage) => {
+        // πρώτα οι αντίπαλοι (πειράζουν), μετά ο συμπαίκτης
+        const order = [(waiting + 1) % 4, (waiting + 3) % 4].sort(() => Math.random() - .5).concat(T.partnerOf(waiting));
+        const speaker = order.find(s => this.isBot(s));
+        if (speaker != null) this.say(speaker, stage === 1 ? 'slow' : 'slow2', waiting, 1, true);
+        if (stage === 1) this.slowT = setTimeout(() => fire(2), 20000);
+      };
+      this.slowKey = key;
+      this.slowT = setTimeout(() => fire(1), g.phase === 'play' ? 15000 : 25000);
+    }
+
+    stop() { clearTimeout(this.slowT); }
+  }
+
+  G.TichuChatter = Chatter;
+})(window);

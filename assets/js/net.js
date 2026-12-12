@@ -15,6 +15,7 @@
       this.peer = null;
       this.onLobby = () => {};
       this.speed = 1; // <1 = πιο γρήγορα bots
+      this.chatter = G.TichuChatter ? new G.TichuChatter(this) : null; // ατάκες των bots
     }
 
     meta() { return this.seats.map(s => s && { name: s.name, char: s.char, kind: s.kind }); }
@@ -68,16 +69,23 @@
       this.lobbyChanged();
       this.broadcast();
       this.schedule();
+      this.chat(c => c.greet());
     }
+
+    // Οι ατάκες δεν πρέπει ποτέ να σπάσουν το παιχνίδι
+    chat(fn) { if (this.chatter) try { return fn(this.chatter); } catch (e) { console.warn('chatter', e); } }
+    emit(msg) { this.seats.forEach(s => { if (s && s.send) s.send(msg); }); }
 
     act(seat, a) {
       if (!this.game) return;
       if (a.type === 'next' && seat !== 0) return; // μόνο ο host ξεκινάει νέο γύρο
-      if (a.type === 'newGame' && seat === 0) { this.game = new T.Game({ target: this.game.target }); this.broadcast(); this.schedule(); return; }
+      if (a.type === 'newGame' && seat === 0) { this.game = new T.Game({ target: this.game.target }); this.broadcast(); this.schedule(); this.chat(c => c.greet()); return; }
+      const pre = this.chat(c => c.before(seat, a));
       const r = this.game.act(seat, a);
       if (!r.ok) { const s = this.seats[seat]; if (s && s.send) s.send({ t: 'err', err: r.err }); return; }
       this.broadcast();
       this.schedule();
+      if (pre) this.chat(c => c.after(seat, a, pre));
     }
 
     broadcast() {
@@ -89,6 +97,7 @@
       this.timers.forEach(clearTimeout);
       this.timers = [];
       const g = this.game;
+      this.chat(c => c.watchSlow());
       if (!g || g.phase === 'roundEnd' || g.phase === 'gameEnd') return;
       this.seats.forEach((s, i) => {
         if (!s || s.kind !== 'bot') return;
@@ -130,7 +139,7 @@
       });
     }
 
-    close() { this.timers.forEach(clearTimeout); if (this.peer) try { this.peer.destroy(); } catch (e) {} }
+    close() { this.timers.forEach(clearTimeout); this.chat(c => c.stop()); if (this.peer) try { this.peer.destroy(); } catch (e) {} }
   }
 
   // Client που συνδέεται σε απομακρυσμένο host
