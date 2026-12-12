@@ -140,6 +140,14 @@ img { max-width: 100%; }
 .table.shake { animation: shake .45s; }
 @keyframes shake { 20% { transform: translate(-6px, 2px); } 40% { transform: translate(5px, -3px); } 60% { transform: translate(-4px, 1px); } 80% { transform: translate(3px, 0); } }
 
+/* φόντο τραπεζιού (εικόνα / GIF / βίντεο) */
+.bg-layer { position: absolute; inset: 0; z-index: 0; pointer-events: none; overflow: hidden; border-radius: inherit; }
+.bg-layer img, .bg-layer video { width: 100%; height: 100%; object-fit: cover; display: block; }
+.bg-layer::after { content: ''; position: absolute; inset: 0; background: radial-gradient(ellipse at 50% 50%, rgba(0, 0, 0, calc(var(--dim) * .7)), rgba(0, 0, 0, calc(var(--dim) + .15))); }
+.table.custom-bg::after { display: none; }
+.table.custom-bg .seat .nm, .table.custom-bg .seat .cnt, .table.custom-bg .status { text-shadow: 0 1px 3px #000, 0 0 8px #000; }
+#bg-select { flex: 1; min-width: 140px; min-height: 40px; padding: 6px 10px; border-radius: 10px; border: 2px solid #4a3e5e; background: #120f20; color: var(--ink); }
+
 /* θέσεις παικτών */
 .seat { position: absolute; z-index: 3; display: grid; justify-items: center; gap: 2px; text-align: center; width: 84px; }
 .seat[data-rel="2"] { top: 8px; left: 50%; transform: translateX(-50%); }

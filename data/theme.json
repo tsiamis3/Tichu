@@ -213,5 +213,20 @@
   "music": [
     "assets/sounds/music.mp3"
   ],
-  "_help_music": "music: μουσική υπόκρουσης για όλους (λίστα· παίζει η πρώτη σε λούπα). Το assets/sounds/compose.py φτιάχνει μια πρωτότυπη εναλλακτική. Κάθε παίκτης μπορεί να διαλέξει δικό του αρχείο από το μενού (μένει μόνο στον browser του)."
+  "_help_music": "music: μουσική υπόκρουσης για όλους (λίστα· παίζει η πρώτη σε λούπα). Το assets/sounds/compose.py φτιάχνει μια πρωτότυπη εναλλακτική. Κάθε παίκτης μπορεί να διαλέξει δικό του αρχείο από το μενού (μένει μόνο στον browser του).",
+  "backgrounds": [
+    {
+      "id": "classic",
+      "name": "Κόκκινη τσόχα",
+      "src": ""
+    },
+    {
+      "id": "kwnstantinou",
+      "name": "Κωνσταντίνου και Ελένης",
+      "src": "assets/backgrounds/kwnstantinou.mp4",
+      "poster": "assets/backgrounds/kwnstantinou.jpg",
+      "dim": 0.45
+    }
+  ],
+  "_help_backgrounds": "backgrounds: φόντα τραπεζιού. src = εικόνα (jpg/png/webp/gif) ή βίντεο (mp4/webm, παίζει χωρίς ήχο σε λούπα). dim = πόσο σκουραίνει (0–0.8) για να διαβάζονται τα φύλλα. Κενό src = η κλασική τσόχα. Βάλε τα αρχεία στο assets/backgrounds/. Τα GIF καλύτερα να γίνονται mp4 (πολύ μικρότερα)."
 }

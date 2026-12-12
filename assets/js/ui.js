@@ -169,6 +169,65 @@
     },
   };
 
+  // ================= Φόντο τραπεζιού =================
+  // Από το theme.json → backgrounds, ή δικό σου αρχείο (εικόνα/GIF/βίντεο) που μένει μόνο στον browser (IndexedDB).
+  const Bg = {
+    cur: store.get('bg', 'classic'), own: null,
+    list() { return Theme.d.backgrounds && Theme.d.backgrounds.length ? Theme.d.backgrounds : [{ id: 'classic', name: 'Κόκκινη τσόχα', src: '' }]; },
+    async init() {
+      try {
+        const d = await Music.db();
+        const rec = await new Promise(r => { const q = d.transaction('files').objectStore('files').get('bg'); q.onsuccess = () => r(q.result); q.onerror = () => r(null); });
+        if (rec && rec.blob) this.own = { src: URL.createObjectURL(rec.blob), name: rec.name, video: (rec.blob.type || '').startsWith('video'), dim: .4 };
+      } catch (e) {}
+      $('#bg-select').onchange = e => { this.cur = e.target.value; store.set('bg', this.cur); this.apply(); };
+      $('#bg-file').onchange = e => { const f = e.target.files[0]; if (f) this.saveOwn(f); e.target.value = ''; };
+      $('#bg-clear').onclick = () => this.clearOwn();
+      this.fill(); this.apply();
+    },
+    fill() {
+      const opts = this.list().map(b => `<option value="${esc(b.id)}">${esc(b.name)}</option>`);
+      if (this.own) opts.push(`<option value="own">Δικό μου: ${esc(this.own.name)}</option>`);
+      $('#bg-select').innerHTML = opts.join('');
+      if (![...$('#bg-select').options].some(o => o.value === this.cur)) this.cur = 'classic';
+      $('#bg-select').value = this.cur;
+      $('#bg-clear').hidden = !this.own;
+    },
+    async saveOwn(f) {
+      try { const d = await Music.db(); d.transaction('files', 'readwrite').objectStore('files').put({ blob: f, name: f.name }, 'bg'); } catch (e) {}
+      this.own = { src: URL.createObjectURL(f), name: f.name, video: f.type.startsWith('video'), dim: .4 };
+      this.cur = 'own'; store.set('bg', 'own'); this.fill(); this.apply(); toast('Φόντο: ' + f.name);
+    },
+    async clearOwn() {
+      try { const d = await Music.db(); d.transaction('files', 'readwrite').objectStore('files').delete('bg'); } catch (e) {}
+      this.own = null; if (this.cur === 'own') { this.cur = 'classic'; store.set('bg', 'classic'); }
+      this.fill(); this.apply();
+    },
+    apply() {
+      const table = $('#table');
+      table.querySelectorAll('.bg-layer').forEach(x => x.remove());
+      const b = this.cur === 'own' ? this.own : this.list().find(x => x.id === this.cur);
+      const on = !!(b && b.src);
+      table.classList.toggle('custom-bg', on);
+      if (!on) return;
+      const isVideo = b.video != null ? b.video : /\.(mp4|webm|mov)$/i.test(b.src);
+      const layer = document.createElement('div');
+      layer.className = 'bg-layer';
+      layer.style.setProperty('--dim', b.dim != null ? b.dim : .45);
+      if (isVideo) {
+        const v = document.createElement('video');
+        Object.assign(v, { src: b.src, muted: true, loop: true, autoplay: true, playsInline: true });
+        v.setAttribute('muted', ''); v.setAttribute('playsinline', '');
+        if (b.poster) v.poster = b.poster;
+        layer.appendChild(v);
+        const p = v.play(); if (p) p.catch(() => {});
+      } else {
+        const img = document.createElement('img'); img.src = b.src; img.alt = ''; layer.appendChild(img);
+      }
+      table.prepend(layer);
+    },
+  };
+
   // ================= Ένταση (πάνω δεξιά, σε όλες τις οθόνες) =================
   const Vol = {
     init() {
@@ -871,6 +930,7 @@
     // μουσική
     if (!(await Music.loadOwn())) Music.setSrc((Theme.d.music || [])[0] || null, null);
     Vol.init();
+    Bg.init();
     $('#music-file').onchange = e => { const f = e.target.files[0]; if (f) { Music.saveOwn(f); toast('Μουσική: ' + f.name); } e.target.value = ''; };
     $('#music-clear').onclick = () => Music.clearOwn();
     // ο browser επιτρέπει ήχο μόνο μετά από κλικ: ξεκίνα τη μουσική στο πρώτο κλικ αν είναι ανοιχτή
