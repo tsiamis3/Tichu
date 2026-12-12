@@ -208,5 +208,7 @@
     "tichuSuccess": "assets/sounds/tichu_success.mp3",
     "tichuFail": "assets/sounds/tichu_fail.mp3",
     "chirp": ""
-  }
+  },
+  "music": [],
+  "_help_music": "music: λίστα με αρχεία μουσικής υπόκρουσης για ΟΛΟΥΣ (π.χ. [\"assets/sounds/music.mp3\"]). Κενό = συνθετική ιαπωνική μουσική. Κάθε παίκτης μπορεί επίσης να διαλέξει δικό του αρχείο από το μενού (μένει μόνο στον browser του)."
 }

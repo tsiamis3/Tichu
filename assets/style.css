@@ -103,6 +103,9 @@ img { max-width: 100%; }
 .chars label:has(input:checked) { border-color: var(--gold); background: rgba(226, 176, 82, .12); }
 .chars label:has(input:checked) img { border-color: var(--gold); }
 .chars label:has(input:focus-visible) { outline: 3px solid var(--gold); }
+.music-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.music-row span { flex: 1; min-width: 120px; color: var(--ink); font-size: 14px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.btn.small { min-height: 38px; padding: 4px 12px; font-size: 14px; display: inline-flex; align-items: center; }
 .online { display: grid; gap: 8px; padding-top: 10px; border-top: 1px solid #3a3150; }
 .join { display: flex; gap: 8px; }
 .join input { flex: 1; text-transform: uppercase; letter-spacing: .2em; text-align: center; }

@@ -60,6 +60,7 @@
         try {
           if (this.cur) { this.cur.pause(); this.cur = null; }      // να μη μπλέκονται τα μεγάλα ηχητικά
           const a = this.cur = f.cloneNode(); a.volume = .9;
+          Music.duck(true); a.onended = a.onpause = () => Music.duck(false);
           const pr = a.play(); if (pr) pr.catch(() => {});
         } catch (e) {}
         return;
@@ -80,6 +81,86 @@
       else if (kind === '_t2') tone(990, .16, 'sine', .1);
       else if (kind === 'gong') { tone(110, 2.2, 'sine', .35); tone(220, 1.6, 'sine', .15); tone(331, 1.2, 'sine', .08); }
       else if (kind === 'bomb') { tone(80, .8, 'sawtooth', .3, 30); tone(140, .5, 'square', .12, 40); }
+    },
+  };
+
+  // ================= Μουσική υπόκρουσης =================
+  // Προτεραιότητα: αρχείο του παίκτη (IndexedDB, μόνο τοπικά) → theme.json "music" → συνθετική ιαπωνική μουσική.
+  const Music = {
+    on: store.get('music', false), vol: 0.35, el: null, src: null, ctx: null, gain: null, timer: null,
+    db() {
+      return new Promise((res, rej) => {
+        try { const r = indexedDB.open('tichu', 1); r.onupgradeneeded = () => r.result.createObjectStore('files'); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); }
+        catch (e) { rej(e); }
+      });
+    },
+    async loadOwn() {
+      try {
+        const d = await this.db();
+        const rec = await new Promise(r => { const q = d.transaction('files').objectStore('files').get('music'); q.onsuccess = () => r(q.result); q.onerror = () => r(null); });
+        if (rec && rec.blob) { this.setSrc(URL.createObjectURL(rec.blob), rec.name); return true; }
+      } catch (e) {}
+      return false;
+    },
+    async saveOwn(file) {
+      try { const d = await this.db(); d.transaction('files', 'readwrite').objectStore('files').put({ blob: file, name: file.name }, 'music'); } catch (e) {}
+      this.setSrc(URL.createObjectURL(file), file.name);
+    },
+    async clearOwn() {
+      try { const d = await this.db(); d.transaction('files', 'readwrite').objectStore('files').delete('music'); } catch (e) {}
+      this.setSrc((Theme.d.music || [])[0] || null, null);
+    },
+    setSrc(src, name) {
+      const was = this.playing();
+      this.stop();
+      this.src = src;
+      $('#music-name').textContent = name ? '♪ ' + name : (src ? 'Από το theme.json' : 'Ιαπωνική (του παιχνιδιού)');
+      $('#music-clear').hidden = !name;
+      if (was || this.on) this.start();
+    },
+    playing() { return !!((this.el && !this.el.paused) || this.timer); },
+    start() {
+      if (!this.on) return;
+      if (this.src) {
+        if (!this.el || this.el.dataset.src !== this.src) { this.el = new Audio(this.src); this.el.loop = true; this.el.dataset.src = this.src; }
+        this.el.volume = this.vol;
+        const p = this.el.play(); if (p) p.catch(() => {});
+      } else this.ambient();
+    },
+    stop() { if (this.el) this.el.pause(); clearTimeout(this.timer); this.timer = null; if (this.gain) this.gain.gain.value = 0; },
+    toggle() { this.on = !this.on; store.set('music', this.on); this.on ? this.start() : this.stop(); this.ui(); },
+    ui() { const b = $('#b-music'); b.setAttribute('aria-pressed', this.on); b.style.opacity = this.on ? 1 : .45; },
+    duck(on) { if (this.el) this.el.volume = on ? this.vol * .35 : this.vol; if (this.gain) this.gain.gain.value = on ? .35 : (this.on ? 1 : 0); },
+    // Συνθετική μουσική: πεντατονική «in» (D Eb G A Bb), νότες σαν koto με ηχώ, κι ένα χαμηλό drone
+    ambient() {
+      try { this.ctx = this.ctx || new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { return; }
+      const c = this.ctx;
+      if (c.state === 'suspended') c.resume();
+      if (!this.gain) {
+        this.gain = c.createGain(); this.gain.connect(c.destination);
+        const dl = c.createDelay(); dl.delayTime.value = .38; const fb = c.createGain(); fb.gain.value = .38;
+        dl.connect(fb); fb.connect(dl); this.bus = c.createGain(); this.bus.gain.value = .16; this.bus.connect(this.gain); this.bus.connect(dl); dl.connect(this.gain);
+      }
+      this.gain.gain.value = 1;
+      const scale = [146.83, 155.56, 196, 220, 233.08, 293.66, 311.13, 392, 440, 466.16, 587.33];
+      const pluck = (f, t, v) => {
+        const o = c.createOscillator(), o2 = c.createOscillator(), g = c.createGain(), lp = c.createBiquadFilter();
+        o.type = 'triangle'; o2.type = 'sine'; o.frequency.value = f; o2.frequency.value = f * 2.01;
+        lp.type = 'lowpass'; lp.frequency.setValueAtTime(3200, t); lp.frequency.exponentialRampToValueAtTime(600, t + 1.2);
+        g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(v, t + .008); g.gain.exponentialRampToValueAtTime(.0008, t + 2.4);
+        o.connect(lp); o2.connect(lp); lp.connect(g); g.connect(this.bus); o.start(t); o2.start(t); o.stop(t + 2.5); o2.stop(t + 2.5);
+      };
+      let i = 4, bar = 0;
+      const step = () => {
+        if (!this.on || this.src) { this.timer = null; return; }
+        const t = c.currentTime + .05;
+        if (bar % 8 === 0) pluck(73.42, t, .5);                     // βαθύ D κάθε 8 χτύπους
+        if (Math.random() < .78) { i = Math.max(0, Math.min(scale.length - 1, i + [-2, -1, -1, 1, 1, 2, 3, -3][Math.floor(Math.random() * 8)])); pluck(scale[i], t, .45 + Math.random() * .25); }
+        if (Math.random() < .18) pluck(scale[Math.min(scale.length - 1, i + 2)], t + .12, .3);
+        bar++;
+        this.timer = setTimeout(step, [520, 520, 780, 1040][Math.floor(Math.random() * 4)]);
+      };
+      clearTimeout(this.timer); step();
     },
   };
 
@@ -762,6 +843,14 @@
       $('#x-no').onclick = closeModal;
       $('#x-yes').onclick = () => { closeModal(); App.reset(); };
     };
+    // μουσική
+    if (!(await Music.loadOwn())) Music.setSrc((Theme.d.music || [])[0] || null, null);
+    Music.ui();
+    $('#b-music').onclick = () => Music.toggle();
+    $('#music-file').onchange = e => { const f = e.target.files[0]; if (f) { Music.saveOwn(f); toast('Μουσική: ' + f.name); } e.target.value = ''; };
+    $('#music-clear').onclick = () => Music.clearOwn();
+    // ο browser επιτρέπει ήχο μόνο μετά από κλικ: ξεκίνα τη μουσική στο πρώτο κλικ αν είναι ανοιχτή
+    document.addEventListener('pointerdown', () => { if (Music.on && !Music.playing()) Music.start(); }, { once: true });
     const snd = () => { $('#snd-wave').style.opacity = Sfx.on ? 1 : .15; };
     snd();
     $('#b-sound').onclick = () => { Sfx.on = !Sfx.on; store.set('sound', Sfx.on); Sfx.init(); snd(); };
