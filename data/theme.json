@@ -185,6 +185,15 @@
       "style": "aggressive",
       "universe": "MarmitoUniverse",
       "talk": 2
+    },
+    {
+      "id": "katakouzinos",
+      "name": "Κατακουζηνός",
+      "title": "επίκουρος καθηγητής Βυζαντινολογίας",
+      "img": "assets/sprites/char-katakouzinos.webp",
+      "style": "cautious",
+      "universe": "Κωνσταντίνου και Ελένης",
+      "talk": 2
     }
   ],
   "table": {
@@ -206,7 +215,7 @@
     "gong": "",
     "tichu": "assets/sounds/tichu.mp3",
     "grand": "assets/sounds/grand.mp3",
-    "tichuSuccess": "assets/sounds/tichu_success.mp3",
+    "tichuSuccess": "assets/sounds/success_tichu.mp3",
     "tichuFail": "assets/sounds/tichu_fail.mp3",
     "chirp": ""
   },
