@@ -235,6 +235,8 @@ body:has(.hand.is-dragging) .center { border-color: rgba(226, 176, 82, .5); back
 .actions .btn { padding: 8px 14px; }
 #b-play { min-width: 110px; }
 #b-tichu { background: linear-gradient(#f3cd74, #c48c2a); color: #2a1606; border-color: #fff3c4; }
+#b-tichu.warn { background: linear-gradient(#6a5a3a, #4a3e24); color: #ffe3a0; border-color: #c48c2a; font-size: 14px; }
+.warnline { color: #ffc2b6 !important; font-weight: 700; }
 #b-bomb { background: linear-gradient(#444, #111); border-color: var(--sun); color: #ffb08a; }
 
 /* ατάκες bots */

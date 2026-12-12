@@ -56,8 +56,15 @@
     play(kind) {
       if (!this.on) return;
       const f = this.files[kind];
-      if (f) { try { const a = f.cloneNode(); a.volume = .9; const pr = a.play(); if (pr) pr.catch(() => {}); } catch (e) {} return; }
-      if (kind === 'grand' || kind === 'tichu') return this.play('gong'); // χωρίς δικό τους αρχείο → γκονγκ
+      if (f) {
+        try {
+          if (this.cur) { this.cur.pause(); this.cur = null; }      // να μη μπλέκονται τα μεγάλα ηχητικά
+          const a = this.cur = f.cloneNode(); a.volume = .9;
+          const pr = a.play(); if (pr) pr.catch(() => {});
+        } catch (e) {}
+        return;
+      }
+      if (['grand', 'tichu', 'tichuSuccess', 'tichuFail'].includes(kind)) return this.play('gong'); // χωρίς δικό τους αρχείο → γκονγκ
       if (!this.ctx) return;
       const c = this.ctx, t = c.currentTime, g = c.createGain(); g.connect(c.destination);
       const tone = (f, dur, type = 'sine', vol = .2, f2) => {
@@ -122,10 +129,16 @@
       $('#b-hint').onclick = () => this.hint();
       $('#b-bomb').onclick = () => this.hint(true);
       $('#b-tichu').onclick = () => {
-        if (Date.now() - this.tichuArm < 3000) { this.app.send({ type: 'tichu' }); this.tichuArm = 0; }
-        else { this.tichuArm = Date.now(); $('#b-tichu').textContent = 'Σίγουρα; (+100/−100)'; setTimeout(() => this.updateActions(), 3100); }
+        if (Date.now() - this.tichuArm < 3000) { this.app.send({ type: 'tichu' }); this.tichuArm = 0; return; }
+        this.tichuArm = Date.now();
+        const pc = this.partnerCall();
+        if (pc) toast('Ο συμπαίκτης σου έχει ήδη ' + (pc === 'grand' ? 'Μεγάλο Τίτσου' : 'Τίτσου') + '! Πάτα ξανά μόνο αν σίγουρα θες.', 'err');
+        $('#b-tichu').textContent = pc ? 'Κι εσύ; Σίγουρα;' : 'Σίγουρα; (+100/−100)';
+        setTimeout(() => this.updateActions(), 3100);
       };
     }
+
+    partnerCall() { const v = this.v; return v ? v.calls[T.partnerOf(v.seat)] : null; }
 
     sortLabel() { $('#b-sort').textContent = 'Ταξ.: ' + ({ rank: 'αξία', suit: 'χρώμα', manual: 'δική σου' }[this.hand.sortMode]); }
     rel(s) { return (s - this.v.seat + 4) % 4; }
@@ -296,7 +309,8 @@
       if (v.phase === 'grand') {
         html = !v.grandDecided[me]
           ? `<div class="sheet"><h2>Μεγάλο Τίτσου;</h2><p>Βλέπεις 8 φύλλα. Αν δηλώσεις και βγεις πρώτος: <b>+200</b>, αλλιώς <b>−200</b>.</p>
-             <div class="row"><button class="btn" data-a="nogrand">Όχι, μοίρασε</button><button class="btn gold" data-a="grand">Μεγάλο Τίτσου!</button></div></div>`
+             ${this.partnerCall() ? `<p class="warnline">Ο συμπαίκτης σου έχει ήδη δηλώσει Μεγάλο Τίτσου!</p>` : ''}
+             <div class="row"><button class="btn" data-a="nogrand">Όχι, μοίρασε</button><button class="btn gold" data-a="grand">${this.partnerCall() ? 'Κι εγώ (σίγουρα;)' : 'Μεγάλο Τίτσου!'}</button></div></div>`
           : `<div class="sheet"><p>Περιμένουμε τους υπόλοιπους…</p></div>`;
         lite = true;
       } else if (v.phase === 'exchange') {
@@ -420,7 +434,8 @@
       $('#b-bomb').hidden = !bombs.length;
       const tb = $('#b-tichu');
       tb.hidden = !v.canTichu;
-      if (Date.now() - this.tichuArm >= 3000) tb.textContent = 'Τίτσου!';
+      if (Date.now() - this.tichuArm >= 3000) tb.textContent = this.partnerCall() ? 'Τίτσου (έχει ήδη ο συμπαίκτης)' : 'Τίτσου!';
+      tb.classList.toggle('warn', !!this.partnerCall());
       // Hearthstone-style: σκούρυνε τα φύλλα που δεν μπαίνουν σε καμία νόμιμη κίνηση
       if (S.myTurn && S.top) {
         const usable = new Set();
@@ -495,17 +510,26 @@
     announce(evs) {
       const v = this.v;
       let snd = null;
+      const PRI = { tichuSuccess: 9, tichuFail: 9, grand: 8, tichu: 7, bomb: 6, gong: 5, card: 2, pass: 1 };
+      const want = k => { if (!snd || (PRI[k] || 0) > (PRI[snd] || 0)) snd = k; };
       for (const e of evs) {
         const n = this.name(e.seat);
-        if (e.k === 'play') { snd = e.combo.type === 'bomb' ? 'bomb' : 'card'; if (e.combo.type === 'bomb') toast(n + ': ΒΟΜΒΑ!', 'big'); }
-        else if (e.k === 'pass') snd = snd || 'pass';
-        else if (e.k === 'tichu') { toast(n + (e.grand ? ': ΜΕΓΑΛΟ ΤΙΤΣΟΥ!' : ': ΤΙΤΣΟΥ!'), 'big'); snd = e.grand ? 'grand' : 'tichu'; }
+        if (e.k === 'play') { want(e.combo.type === 'bomb' ? 'bomb' : 'card'); if (e.combo.type === 'bomb') toast(n + ': ΒΟΜΒΑ!', 'big'); }
+        else if (e.k === 'pass') want('pass');
+        else if (e.k === 'tichu') { toast(n + (e.grand ? ': ΜΕΓΑΛΟ ΤΙΤΣΟΥ!' : ': ΤΙΤΣΟΥ!'), 'big'); want(e.grand ? 'grand' : 'tichu'); }
         else if (e.k === 'wish') toast(n + ' εύχεται: ' + T.rankLabel(e.rank));
         else if (e.k === 'wishDone') toast('Η ευχή εκπληρώθηκε');
-        else if (e.k === 'out') toast(n + ' βγήκε ' + e.place + (e.place === 1 ? 'ος!' : 'ος'));
+        else if (e.k === 'out') {
+          toast(n + ' βγήκε ' + e.place + (e.place === 1 ? 'ος!' : 'ος'));
+          if (e.place === 1) for (let s = 0; s < 4; s++) if (v.calls[s]) {   // το Τίτσου κρίνεται τώρα
+            const big = v.calls[s] === 'grand' ? 'Το Μεγάλο Τίτσου' : 'Το Τίτσου';
+            if (s === e.seat) { toast(big + ' του/της ' + this.name(s) + ' ΠΕΤΥΧΕ!', 'big'); want('tichuSuccess'); }
+            else { toast(big + ' του/της ' + this.name(s) + ' ΧΑΘΗΚΕ!', 'big'); want('tichuFail'); }
+          }
+        }
         else if (e.k === 'dragon') toast(n + ' δίνει τον Δράκο στον/στην ' + this.name(e.to));
         else if (e.k === 'exchanged') this.recvAck = 0;
-        else if (e.k === 'roundEnd') snd = 'gong';
+        else if (e.k === 'roundEnd') want('gong');
       }
       if (snd) Sfx.play(snd);
       const becameMyTurn = evs.length && v.phase === 'play' && v.turn === v.seat && !v.pendingDragon;
