@@ -57,6 +57,7 @@
       if (!this.on) return;
       const f = this.files[kind];
       if (f) { try { const a = f.cloneNode(); a.volume = .9; const pr = a.play(); if (pr) pr.catch(() => {}); } catch (e) {} return; }
+      if (kind === 'grand' || kind === 'tichu') return this.play('gong'); // χωρίς δικό τους αρχείο → γκονγκ
       if (!this.ctx) return;
       const c = this.ctx, t = c.currentTime, g = c.createGain(); g.connect(c.destination);
       const tone = (f, dur, type = 'sine', vol = .2, f2) => {
@@ -498,7 +499,7 @@
         const n = this.name(e.seat);
         if (e.k === 'play') { snd = e.combo.type === 'bomb' ? 'bomb' : 'card'; if (e.combo.type === 'bomb') toast(n + ': ΒΟΜΒΑ!', 'big'); }
         else if (e.k === 'pass') snd = snd || 'pass';
-        else if (e.k === 'tichu') { toast(n + (e.grand ? ': ΜΕΓΑΛΟ ΤΙΤΣΟΥ!' : ': ΤΙΤΣΟΥ!'), 'big'); snd = 'gong'; }
+        else if (e.k === 'tichu') { toast(n + (e.grand ? ': ΜΕΓΑΛΟ ΤΙΤΣΟΥ!' : ': ΤΙΤΣΟΥ!'), 'big'); snd = e.grand ? 'grand' : 'tichu'; }
         else if (e.k === 'wish') toast(n + ' εύχεται: ' + T.rankLabel(e.rank));
         else if (e.k === 'wishDone') toast('Η ευχή εκπληρώθηκε');
         else if (e.k === 'out') toast(n + ' βγήκε ' + e.place + (e.place === 1 ? 'ος!' : 'ος'));

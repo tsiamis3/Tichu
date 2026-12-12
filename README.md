@@ -83,7 +83,7 @@ Id φύλλων: `jade|sword|pagoda|star` + `-` + αξία (2–10, 11=J, 12=Q, 
 ## Ήχοι
 
 Όλοι οι ήχοι είναι συνθετικοί, εκτός αν βάλεις δικό σου αρχείο. Βάζεις το mp3/ogg/wav στο `assets/sounds/` και το path του στο `data/theme.json` → `sounds`, π.χ. `"bomb": "assets/sounds/bomb.mp3"`.
-Ήχοι που αλλάζουν: `bomb`, `card`, `pass`, `trick`, `turn`, `gong` (Τίτσου/τέλος γύρου), `chirp` (ατάκα).
+Ήχοι που αλλάζουν: `bomb`, `card`, `pass`, `trick`, `turn`, `tichu` (δήλωση Τίτσου), `grand` (δήλωση Μεγάλου Τίτσου), `gong` (τέλος γύρου, και Τίτσου/Μεγάλο αν δεν έχουν δικό τους αρχείο), `chirp` (ατάκα).
 
 ## Ταχύτητα bots
 
