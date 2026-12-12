@@ -82,7 +82,7 @@
   }
   function closeModal() { $('#modal').hidden = true; }
 
-  function show(id) { for (const s of ['menu', 'lobby', 'game']) $('#' + s).hidden = s !== id; }
+  function show(id) { for (const s of ['menu', 'setup', 'lobby', 'game']) $('#' + s).hidden = s !== id; }
 
   // ================= Οθόνη παιχνιδιού =================
   class GameUI {
@@ -512,9 +512,10 @@
     },
     saveMenu() { const i = this.info(); store.set('name', i.name); store.set('char', i.char); store.set('target', $('#target').value); store.set('chatter', $('#chatter').checked); store.set('level', $('#level').value); store.set('speed', $('#speed').value); store.set('botuni', $('#botuni').value); },
     newHost() { const h = new G.TichuNet.Host(); h.charPool = Theme.d.characters.map(c => [c.name, c.id, c.style || 'balanced', c.universe || '']); h.botUniverse = $('#botuni').value; h.level = $('#level').value; h.speed = +$('#speed').value; if (h.chatter) h.chatter.enabled = $('#chatter').checked; return h; },
-    solo() {
+    solo(presets) {
       this.saveMenu(); Sfx.init();
       this.host = this.newHost();
+      this.host.presets = presets || {};   // { θέση: id χαρακτήρα } που διάλεξε ο παίκτης
       this.host.addLocal(this.info(), m => this.onMsg(m));
       this.host.start(+$('#target').value);
     },
@@ -552,6 +553,68 @@
     },
   };
   function netHint() { return G.TichuNet.webrtcOK() ? '' : 'Αυτός ο browser/η προβολή δεν επιτρέπει WebRTC — άνοιξε το site από το GitHub Pages.'; }
+
+  // ================= Χαρακτήρες ανά universe =================
+  const Chars = {
+    unis() {
+      return [...new Set(Theme.d.characters.map(c => c.universe || 'Άλλοι'))]
+        .sort((a, b) => (a === 'AI-generated-Universe') - (b === 'AI-generated-Universe'));
+    },
+    // πλέγμα με επικεφαλίδα ανά universe. opts: { name, selected, disabled:Set, random:true }
+    grid(opts) {
+      const rnd = opts.random ? `<div class="uni"><span>Τυχαία επιλογή</span></div>` +
+        `<label class="rand"><input type="radio" name="${opts.name}" value="" ${!opts.selected ? 'checked' : ''}><span class="q">?</span><span>Τυχαίος</span></label>` : '';
+      return rnd + this.unis().map(u => {
+        const list = Theme.d.characters.filter(c => (c.universe || 'Άλλοι') === u);
+        return `<div class="uni"><span>${esc(u)}</span><small>${list.length}</small></div>` + list.map(c => {
+          const off = opts.disabled && opts.disabled.has(c.id);
+          return `<label title="${esc(c.title || '')}"${off ? ' class="off"' : ''}><input type="radio" name="${opts.name}" value="${esc(c.id)}" ${c.id === opts.selected ? 'checked' : ''} ${off ? 'disabled' : ''}>` +
+            `<img src="${c.img}" alt="" loading="lazy"><span>${esc(c.name)}</span></label>`;
+        }).join('');
+      }).join('');
+    },
+  };
+
+  // ================= Στήσιμο τραπεζιού με bots =================
+  const Setup = {
+    seats: { 2: '', 1: '', 3: '' },   // '' = τυχαίος
+    labels: { 2: 'Συμπαίκτης (απέναντι)', 1: 'Αντίπαλος δεξιά', 3: 'Αντίπαλος αριστερά' },
+    open() {
+      App.saveMenu();
+      const saved = store.get('setup', null);
+      if (saved) for (const k of [1, 2, 3]) this.seats[k] = Theme.d.characters.some(c => c.id === saved[k]) ? saved[k] : '';
+      this.dropTaken();
+      this.editing = null;
+      this.render();
+      show('setup');
+    },
+    mine() { return App.info().char; },
+    dropTaken() { for (const k of [1, 2, 3]) if (this.seats[k] === this.mine()) this.seats[k] = ''; },
+    render() {
+      const seat = k => {
+        const id = this.seats[k], c = id && Theme.char(id);
+        return `<button class="seat-pick${this.editing == k ? ' on' : ''}${k == 2 ? ' partner' : ''}" data-k="${k}">` +
+          (c ? `<img src="${c.img}" alt="">` : `<span class="q">?</span>`) +
+          `<small>${this.labels[k]}</small><b>${c ? esc(c.name) : 'Τυχαίος'}</b>` +
+          `<i>${c ? esc((G.TichuBot.label(c.style) || '') + ' · ' + (c.universe || '')) : ($('#botuni').value || 'όλα τα universes')}</i></button>`;
+      };
+      const me = Theme.char(this.mine());
+      $('#setup-table').innerHTML = `<div class="st-top">${seat(2)}</div><div class="st-mid">${seat(3)}${seat(1)}</div>` +
+        `<div class="st-me"><img src="${me.img}" alt=""><b>${esc(App.info().name)}</b><small>εσύ</small></div>`;
+      $('#setup-table').querySelectorAll('[data-k]').forEach(b => b.onclick = () => { this.editing = this.editing == b.dataset.k ? null : +b.dataset.k; this.render(); });
+      const pk = $('#picker');
+      pk.hidden = this.editing == null;
+      if (this.editing != null) {
+        const k = this.editing;
+        const taken = new Set([this.mine(), ...[1, 2, 3].filter(x => x !== k).map(x => this.seats[x]).filter(Boolean)]);
+        pk.innerHTML = `<p class="note">${this.labels[k]}:</p><div class="chars">${Chars.grid({ name: 'pick', selected: this.seats[k], disabled: taken, random: true })}</div>`;
+        pk.querySelectorAll('input').forEach(inp => inp.onchange = () => { this.seats[k] = inp.value; this.editing = null; this.save(); this.render(); });
+        pk.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+      }
+    },
+    save() { store.set('setup', { ...this.seats }); },
+    go() { this.save(); const pre = {}; for (const k of [1, 2, 3]) if (this.seats[k]) pre[k] = this.seats[k]; App.solo(pre); },
+  };
 
   // ================= Τσατ =================
   const Chat = {
@@ -617,9 +680,8 @@
     // χαρακτήρες
     const saved = store.get('char', Theme.d.characters[0].id);
     // χαρακτήρες ομαδοποιημένοι ανά universe
-    const unis = [...new Set(Theme.d.characters.map(c => c.universe || 'Άλλοι'))].sort((a, b) => (a === 'AI-generated-Universe') - (b === 'AI-generated-Universe'));
-    $('#chars').innerHTML = unis.map(u => `<div class="uni">${esc(u)}</div>` + Theme.d.characters.filter(c => (c.universe || 'Άλλοι') === u).map(c =>
-      `<label title="${esc(c.title || '')}"><input type="radio" name="char" value="${esc(c.id)}" ${c.id === saved ? 'checked' : ''}><img src="${c.img}" alt="" loading="lazy"><span>${esc(c.name)}</span></label>`).join('')).join('');
+    const unis = Chars.unis();
+    $('#chars').innerHTML = Chars.grid({ name: 'char', selected: saved });
     $('#botuni').innerHTML = '<option value="">Όλα τα universes</option>' + unis.map(u => `<option value="${esc(u)}">${esc(u)}</option>`).join('');
     $('#botuni').value = store.get('botuni', '');
     if (!document.querySelector('#chars input:checked')) document.querySelector('#chars input').checked = true;
@@ -634,7 +696,10 @@
 
     App.ui = new GameUI(App);
     Chat.init();
-    $('#btn-solo').onclick = () => App.solo();
+    $('#btn-solo').onclick = () => Setup.open();
+    $('#setup-go').onclick = () => Setup.go();
+    $('#setup-back').onclick = () => show('menu');
+    $('#setup-random').onclick = () => { Setup.seats = { 1: '', 2: '', 3: '' }; Setup.editing = null; Setup.save(); Setup.render(); };
     $('#btn-host').onclick = () => App.hostRoom();
     $('#btn-join').onclick = () => App.join();
     $('#code').addEventListener('keydown', e => { if (e.key === 'Enter') App.join(); });

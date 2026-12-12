@@ -18,6 +18,7 @@
       this.charPool = []; // [[όνομα, id, στυλ], ...] από το theme.json
       this.level = 'normal'; // δυσκολία bots: easy | normal | hard
       this.botUniverse = ''; // '' = όλα, αλλιώς μόνο χαρακτήρες από αυτό το universe
+      this.presets = {};     // { θέση: id χαρακτήρα } για bots που διάλεξε ο παίκτης
       this.chatter = G.TichuChatter ? new G.TichuChatter(this) : null; // ατάκες των bots
     }
 
@@ -66,7 +67,7 @@
 
     start(target) {
       // bots: τυχαίοι χαρακτήρες από το theme.json, όχι ίδιοι με των ανθρώπων
-      const used = new Set(this.seats.filter(Boolean).map(s => s.char));
+      const used = new Set(this.seats.filter(Boolean).map(s => s.char).concat(Object.values(this.presets)));
       const mix = a => a.filter(([, c]) => !used.has(c)).sort(() => Math.random() - .5);
       const uni = this.botUniverse ? this.charPool.filter(x => x[3] === this.botUniverse) : [];
       const rest = this.charPool.filter(x => !uni.includes(x));
@@ -74,7 +75,11 @@
       const pool = this.botUniverse && uni.length ? mix(uni).concat(mix(rest)) : mix(this.charPool.length ? this.charPool : BOT_NAMES);
       pool.push(...(this.charPool.length ? this.charPool : BOT_NAMES)); // ασφάλεια αν εξαντληθούν
       let k = 0;
-      for (let i = 0; i < 4; i++) if (!this.seats[i]) { const [name, char] = pool[k++]; this.seats[i] = { name, char, kind: 'bot', ...this.makeBot(char) }; }
+      for (let i = 0; i < 4; i++) if (!this.seats[i]) {
+        const pre = this.presets[i] && this.charPool.find(x => x[1] === this.presets[i]);
+        const [name, char] = pre || pool[k++];
+        this.seats[i] = { name, char, kind: 'bot', ...this.makeBot(char) };
+      }
       this.game = new T.Game({ target });
       this.lobbyChanged();
       this.broadcast();

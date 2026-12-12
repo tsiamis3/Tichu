@@ -73,8 +73,30 @@ img { max-width: 100%; }
 .field { display: grid; gap: 4px; font-size: 14px; color: var(--muted); }
 .field input, .field select, .join input { min-height: 44px; padding: 8px 12px; border-radius: 10px; border: 2px solid #4a3e5e; background: #120f20; color: var(--ink); }
 .field input:focus, .join input:focus { border-color: var(--gold); outline: none; }
-.chars { display: grid; grid-template-columns: repeat(auto-fill, minmax(76px, 1fr)); gap: 6px; max-height: 260px; overflow-y: auto; padding: 2px; }
-.chars .uni { grid-column: 1 / -1; padding: 6px 2px 0; font-size: 12px; font-weight: 700; color: var(--gold); border-bottom: 1px solid #3a3150; }
+.chars { display: grid; grid-template-columns: repeat(auto-fill, minmax(76px, 1fr)); gap: 6px; max-height: 340px; overflow-y: auto; padding: 2px; }
+.chars .uni { grid-column: 1 / -1; display: flex; align-items: center; gap: 8px; margin-top: 8px; padding: 4px 2px; font: 700 14px/1.2 var(--head); color: var(--gold); }
+.chars .uni:first-child { margin-top: 0; }
+.chars .uni::after { content: ''; flex: 1; height: 1px; background: linear-gradient(90deg, var(--gold-d), transparent); }
+.chars .uni small { order: 2; padding: 0 7px; border-radius: 8px; background: rgba(226, 176, 82, .18); font: 600 11px/18px var(--body); }
+.chars label.off { opacity: .3; cursor: not-allowed; }
+.chars .q, .seat-pick .q { width: 100%; max-width: 64px; aspect-ratio: 1; border-radius: 50%; display: grid; place-items: center; border: 3px dashed #6a5a7e; font: 900 28px var(--head); color: var(--muted); }
+/* στήσιμο τραπεζιού */
+.setup-table { display: grid; gap: 8px; padding: 12px; border-radius: 22px; background: radial-gradient(ellipse at 50% 45%, var(--felt), var(--felt-d) 85%); border: 2px solid var(--gold-d); }
+.st-top { display: flex; justify-content: center; }
+.st-mid { display: flex; justify-content: space-between; gap: 8px; }
+.st-me { display: grid; justify-items: center; gap: 2px; font-size: 13px; }
+.st-me img { width: 52px; height: 52px; border-radius: 50%; border: 3px solid var(--gold); }
+.st-me small { color: var(--muted); }
+.seat-pick { display: grid; justify-items: center; gap: 2px; width: min(46%, 150px); padding: 8px 4px; border-radius: 14px; border: 2px solid transparent; background: rgba(0, 0, 0, .28); cursor: pointer; color: var(--ink); text-align: center; }
+.seat-pick img { width: 60px; height: 60px; border-radius: 50%; border: 3px solid #3a2a3a; }
+.seat-pick.partner img { border-color: var(--jade); }
+.seat-pick .q { max-width: 60px; font-size: 24px; }
+.seat-pick small { color: var(--muted); font-size: 11px; }
+.seat-pick b { font-size: 14px; }
+.seat-pick i { font-size: 11px; color: var(--gold); font-style: normal; opacity: .85; }
+.seat-pick.on, .seat-pick:hover { border-color: var(--gold); }
+.picker { padding: 8px; border-radius: 14px; background: rgba(0, 0, 0, .25); }
+.picker .chars { max-height: 300px; }
 .chars label { display: grid; justify-items: center; align-content: start; gap: 2px; padding: 6px 2px; line-height: 1.2; border-radius: 12px; border: 2px solid transparent; cursor: pointer; font-size: 13px; text-align: center; }
 .chars input { position: absolute; opacity: 0; pointer-events: none; }
 .chars img { width: 100%; max-width: 64px; aspect-ratio: 1; border-radius: 50%; border: 3px solid #3a3150; }
