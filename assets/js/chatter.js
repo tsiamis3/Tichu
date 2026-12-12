@@ -45,7 +45,20 @@
       if (!force && (now - this.last < 3500 || now - this.per[seat] < 9000 / talk)) return false;
       const lines = this.lines(seat, key);
       if (!lines || !lines.length) return false;
-      return this.sayText(seat, pick(lines), about, now);
+      const text = this.pickFor(lines, about);
+      if (!text) return false;
+      return this.sayText(seat, text, about, now);
+    }
+
+    // Ατάκες για συγκεκριμένο αποδέκτη: {"vs": "<id χαρακτήρα>", "text": "..."}.
+    // Αν ο αποδέκτης είναι αυτός ο χαρακτήρας, λέγεται η ειδική ατάκα· αλλιώς μία από τις απλές.
+    pickFor(lines, about, noName) {
+      const tc = about != null && this.host.seats[about] ? this.host.seats[about].char : null;
+      const vs = lines.filter(x => x && typeof x === 'object' && x.vs === tc);
+      if (vs.length) return pick(vs).text;
+      let plain = lines.filter(x => typeof x === 'string');
+      if (noName) { const nn = plain.filter(l => !l.includes('{name}')); if (nn.length) plain = nn; }
+      return plain.length ? pick(plain) : null;
     }
 
     // Οι ατάκες ενός χαρακτήρα για μια αφορμή. Αν ο χαρακτήρας ορίζει την αφορμή αλλά μόνο με "" → σιωπή (όχι fallback).
@@ -60,7 +73,7 @@
       const e = this.entry(seat, key);
       if (!e) return null;
       const arr = Array.isArray(e) ? e : (e.sequence || []);
-      return arr.filter(x => typeof x === 'string' && x.trim());
+      return arr.filter(Chatter.okLine);
     }
     sayText(seat, text, about, now = Date.now()) {
       text = text.replace(/\{name\}/g, about != null ? this.name(about) : '');
@@ -140,10 +153,11 @@
       const own = P[ch] || P.default || {};
       return own[key];
     }
+    static okLine(x) { return (typeof x === 'string' && x.trim()) || (x && typeof x === 'object' && typeof x.text === 'string' && x.text.trim()); }
     static charLines(ch, key) {
       const e = Chatter.charEntry(ch, key);
       if (!e) return [];
-      return (Array.isArray(e) ? e : (e.sequence || [])).filter(x => typeof x === 'string' && x.trim());
+      return (Array.isArray(e) ? e : (e.sequence || [])).filter(Chatter.okLine);
     }
     // Κατηγορίες που έχει ο χαρακτήρας (με τουλάχιστον μία ατάκα)
     static emotesFor(ch) { return Chatter.EMOTES.filter(([k]) => Chatter.charLines(ch, k).length); }
@@ -174,10 +188,10 @@
       let text;
       if (e && !Array.isArray(e) && e.sequence) {             // ατάκες σε σειρά: η επόμενη σε κάθε πάτημα
         s.seq = s.seq || {};
-        const i = (s.seq[key] || 0) % lines.length; s.seq[key] = i + 1; text = lines[i];
+        const i = (s.seq[key] || 0) % lines.length; s.seq[key] = i + 1; text = typeof lines[i] === 'string' ? lines[i] : lines[i].text;
       } else {
-        const pool = target == null ? lines.filter(l => !l.includes('{name}')) : lines;
-        text = pick(pool.length ? pool : lines);
+        text = this.pickFor(lines, target, target == null);
+        if (!text) return;
       }
       text = target != null ? text.replace(/\{name\}/g, this.name(target)) : text.replace(/,?\s*\{name\}/g, '').replace(/^\s*[,.]\s*/, '');
       this.host.emit({ t: 'say', seat, text, emote: true });

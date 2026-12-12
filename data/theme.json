@@ -194,6 +194,15 @@
       "style": "cautious",
       "universe": "Κωνσταντίνου και Ελένης",
       "talk": 2
+    },
+    {
+      "id": "eleni",
+      "name": "Ελένη Βλαχάκη",
+      "title": "η πρωταγωνίστρια",
+      "img": "assets/sprites/char-eleni.webp",
+      "style": "trickster",
+      "universe": "Κωνσταντίνου και Ελένης",
+      "talk": 2
     }
   ],
   "table": {
