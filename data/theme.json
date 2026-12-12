@@ -2,27 +2,157 @@
   "_help": "Άλλαξε εικόνες εδώ. Βάλε το δικό σου αρχείο (svg/png/webp/jpg) στο assets/sprites/ και γράψε το path. Τα φύλλα είναι 5:7 (π.χ. 200x280), οι χαρακτήρες τετράγωνοι.",
   "cardBack": "assets/sprites/back.svg",
   "specials": {
-    "dragon":  { "name": "Δράκος",  "img": "assets/sprites/dragon.svg",  "mark": "龍" },
-    "phoenix": { "name": "Φοίνικας", "img": "assets/sprites/phoenix.svg", "mark": "鳳" },
-    "dog":     { "name": "Σκύλος",  "img": "assets/sprites/dog.svg",     "mark": "犬" },
-    "mahjong": { "name": "Μαχ-Τζονγκ", "img": "assets/sprites/mahjong.svg", "mark": "1" }
+    "dragon": {
+      "name": "Δράκος",
+      "img": "assets/sprites/dragon.svg",
+      "mark": "龍"
+    },
+    "phoenix": {
+      "name": "Φοίνικας",
+      "img": "assets/sprites/phoenix.svg",
+      "mark": "鳳"
+    },
+    "dog": {
+      "name": "Σκύλος",
+      "img": "assets/sprites/dog.svg",
+      "mark": "犬"
+    },
+    "mahjong": {
+      "name": "Μαχ-Τζονγκ",
+      "img": "assets/sprites/mahjong.svg",
+      "mark": "1"
+    }
   },
   "suits": {
-    "jade":   { "name": "Νεφρίτης", "color": "#23774f", "icon": "assets/sprites/suit-jade.svg" },
-    "sword":  { "name": "Σπαθί",    "color": "#1d1d1f", "icon": "assets/sprites/suit-sword.svg" },
-    "pagoda": { "name": "Παγόδα",   "color": "#2a54a0", "icon": "assets/sprites/suit-pagoda.svg" },
-    "star":   { "name": "Αστέρι",   "color": "#c22d24", "icon": "assets/sprites/suit-star.svg" }
+    "jade": {
+      "name": "Νεφρίτης",
+      "color": "#23774f",
+      "icon": "assets/sprites/suit-jade.svg"
+    },
+    "sword": {
+      "name": "Σπαθί",
+      "color": "#1d1d1f",
+      "icon": "assets/sprites/suit-sword.svg"
+    },
+    "pagoda": {
+      "name": "Παγόδα",
+      "color": "#2a54a0",
+      "icon": "assets/sprites/suit-pagoda.svg"
+    },
+    "star": {
+      "name": "Αστέρι",
+      "color": "#c22d24",
+      "icon": "assets/sprites/suit-star.svg"
+    }
   },
-  "rankMarks": { "2": "二", "3": "三", "4": "四", "5": "五", "6": "六", "7": "七", "8": "八", "9": "九", "10": "十", "11": "侍", "12": "姫", "13": "王", "14": "天" },
+  "rankMarks": {
+    "2": "二",
+    "3": "三",
+    "4": "四",
+    "5": "五",
+    "6": "六",
+    "7": "七",
+    "8": "八",
+    "9": "九",
+    "10": "十",
+    "11": "侍",
+    "12": "姫",
+    "13": "王",
+    "14": "天"
+  },
   "faces": {
     "_help": "Προαιρετικό: ολόκληρη εικόνα για συγκεκριμένο φύλλο. Το id είναι χρώμα-αξία (11=J, 12=Q, 13=K, 14=A).",
     "_example_star-14": "assets/sprites/my-ace-of-stars.png"
   },
   "characters": [
-    { "id": "kitsune", "name": "Κιτσούνε", "title": "η αλεπού-ξιφομάχος", "img": "assets/sprites/char-kitsune.svg" },
-    { "id": "tanuki",  "name": "Πόντα",    "title": "ο τανούκι-μοναχός", "img": "assets/sprites/char-tanuki.svg" },
-    { "id": "usagi",   "name": "Ουσάγκι",  "title": "ο λαγός-ρονίν",     "img": "assets/sprites/char-usagi.svg" },
-    { "id": "saru",    "name": "Σάρου",    "title": "η μαϊμού του χιονιού", "img": "assets/sprites/char-saru.svg" }
+    {
+      "id": "kitsune",
+      "name": "Κιτσούνε",
+      "title": "η αλεπού-ξιφομάχος",
+      "img": "assets/sprites/char-kitsune.svg"
+    },
+    {
+      "id": "tanuki",
+      "name": "Πόντα",
+      "title": "ο τανούκι-μοναχός",
+      "img": "assets/sprites/char-tanuki.svg"
+    },
+    {
+      "id": "usagi",
+      "name": "Ουσάγκι",
+      "title": "ο λαγός-ρονίν",
+      "img": "assets/sprites/char-usagi.svg"
+    },
+    {
+      "id": "saru",
+      "name": "Σάρου",
+      "title": "η μαϊμού του χιονιού",
+      "img": "assets/sprites/char-saru.svg"
+    },
+    {
+      "id": "pirate",
+      "name": "Καπετάν Κράκερ",
+      "title": "ο παπαγάλος-πειρατής",
+      "img": "assets/sprites/char-pirate.svg"
+    },
+    {
+      "id": "detective",
+      "name": "Ντετέκτιβ Νιάου",
+      "title": "η γάτα του noir",
+      "img": "assets/sprites/char-detective.svg"
+    },
+    {
+      "id": "bounty",
+      "name": "Κομήτης",
+      "title": "ο κογιότ-κυνηγός επικηρυγμένων",
+      "img": "assets/sprites/char-bounty.svg"
+    },
+    {
+      "id": "wizard",
+      "name": "Σοφός Χου-Χου",
+      "title": "η κουκουβάγια-μάγος",
+      "img": "assets/sprites/char-wizard.svg"
+    },
+    {
+      "id": "rocker",
+      "name": "Γκρουβ",
+      "title": "ο λέων του ροκ",
+      "img": "assets/sprites/char-rocker.svg"
+    },
+    {
+      "id": "hero",
+      "name": "Σούπερ Μπουκίτσας",
+      "title": "ο χάμστερ-υπερήρωας",
+      "img": "assets/sprites/char-hero.svg"
+    },
+    {
+      "id": "robot",
+      "name": "Μπλιπ-8",
+      "title": "το ρετρό ρομπότ",
+      "img": "assets/sprites/char-robot.svg"
+    },
+    {
+      "id": "cowboy",
+      "name": "Σερίφης Ντίλο",
+      "title": "ο αρμαδίλος-καουμπόης",
+      "img": "assets/sprites/char-cowboy.svg"
+    },
+    {
+      "id": "vampire",
+      "name": "Κόμης Φτερούγας",
+      "title": "η νυχτερίδα-βρικόλακας",
+      "img": "assets/sprites/char-vampire.svg"
+    },
+    {
+      "id": "hacker",
+      "name": "Γκλιτς",
+      "title": "ο ρακούν-χάκερ",
+      "img": "assets/sprites/char-hacker.svg"
+    }
   ],
-  "table": { "felt": "#6b1d18", "feltDark": "#3d0f0c", "image": "" }
+  "table": {
+    "felt": "#6b1d18",
+    "feltDark": "#3d0f0c",
+    "image": ""
+  }
 }

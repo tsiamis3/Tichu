@@ -15,6 +15,7 @@
       this.peer = null;
       this.onLobby = () => {};
       this.speed = 1; // <1 = πιο γρήγορα bots
+      this.charPool = []; // [[όνομα, id], ...] από το theme.json
       this.chatter = G.TichuChatter ? new G.TichuChatter(this) : null; // ατάκες των bots
     }
 
@@ -61,8 +62,10 @@
     }
 
     start(target) {
+      // bots: τυχαίοι χαρακτήρες από το theme.json, όχι ίδιοι με των ανθρώπων
       const used = new Set(this.seats.filter(Boolean).map(s => s.char));
-      const pool = BOT_NAMES.filter(([, c]) => !used.has(c)).concat(BOT_NAMES);
+      const all = this.charPool.length ? this.charPool : BOT_NAMES;
+      const pool = all.filter(([, c]) => !used.has(c)).sort(() => Math.random() - .5).concat(all);
       let k = 0;
       for (let i = 0; i < 4; i++) if (!this.seats[i]) { const [name, char] = pool[k++]; this.seats[i] = { name, char, kind: 'bot', bot: new G.TichuBot() }; }
       this.game = new T.Game({ target });

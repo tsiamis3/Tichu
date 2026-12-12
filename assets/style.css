@@ -73,10 +73,10 @@ img { max-width: 100%; }
 .field { display: grid; gap: 4px; font-size: 14px; color: var(--muted); }
 .field input, .field select, .join input { min-height: 44px; padding: 8px 12px; border-radius: 10px; border: 2px solid #4a3e5e; background: #120f20; color: var(--ink); }
 .field input:focus, .join input:focus { border-color: var(--gold); outline: none; }
-.chars { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
-.chars label { display: grid; justify-items: center; gap: 2px; padding: 6px 2px; border-radius: 12px; border: 2px solid transparent; cursor: pointer; font-size: 13px; text-align: center; }
+.chars { display: grid; grid-template-columns: repeat(auto-fill, minmax(76px, 1fr)); gap: 6px; max-height: 236px; overflow-y: auto; padding: 2px; }
+.chars label { display: grid; justify-items: center; align-content: start; gap: 2px; padding: 6px 2px; line-height: 1.2; border-radius: 12px; border: 2px solid transparent; cursor: pointer; font-size: 13px; text-align: center; }
 .chars input { position: absolute; opacity: 0; pointer-events: none; }
-.chars img { width: 100%; max-width: 72px; aspect-ratio: 1; border-radius: 50%; border: 3px solid #3a3150; }
+.chars img { width: 100%; max-width: 64px; aspect-ratio: 1; border-radius: 50%; border: 3px solid #3a3150; }
 .chars label:has(input:checked) { border-color: var(--gold); background: rgba(226, 176, 82, .12); }
 .chars label:has(input:checked) img { border-color: var(--gold); }
 .chars label:has(input:focus-visible) { outline: 3px solid var(--gold); }
@@ -121,7 +121,7 @@ img { max-width: 100%; }
 .seat[data-rel="1"] { right: 6px; top: 34%; }
 .ava { position: relative; width: 54px; height: 54px; border-radius: 50%; border: 3px solid #3a2a3a; background: #222; transition: box-shadow .3s, border-color .3s; }
 .ava img { width: 100%; height: 100%; border-radius: 50%; display: block; }
-.seat .nm { font-size: 13px; font-weight: 700; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-shadow: 0 1px 2px #000; }
+.seat .nm { font-size: 13px; font-weight: 700; line-height: 1.15; max-width: 100%; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow-wrap: anywhere; text-shadow: 0 1px 2px #000; }
 .seat .cnt { display: inline-flex; align-items: center; gap: 4px; font-size: 13px; color: var(--muted); }
 .seat .cnt i { width: 12px; height: 17px; border-radius: 2px; background: #1f2a55; border: 1px solid var(--gold-d); }
 .seat.turn .ava { border-color: var(--gold); box-shadow: 0 0 0 4px rgba(226, 176, 82, .35), 0 0 24px 6px rgba(255, 200, 90, .55); animation: pulse 1.4s infinite; }

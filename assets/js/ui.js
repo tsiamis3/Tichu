@@ -474,7 +474,7 @@
       });
     },
     saveMenu() { const i = this.info(); store.set('name', i.name); store.set('char', i.char); store.set('target', $('#target').value); store.set('chatter', $('#chatter').checked); },
-    newHost() { const h = new G.TichuNet.Host(); if (h.chatter) h.chatter.enabled = $('#chatter').checked; return h; },
+    newHost() { const h = new G.TichuNet.Host(); h.charPool = Theme.d.characters.map(c => [c.name, c.id]); if (h.chatter) h.chatter.enabled = $('#chatter').checked; return h; },
     solo() {
       this.saveMenu(); Sfx.init();
       this.host = this.newHost();
@@ -537,7 +537,7 @@
     pet.innerHTML = Array.from({ length: 14 }, (_, i) => `<span class="petal" style="left:${(i * 53) % 110}%;animation-duration:${9 + (i * 7) % 9}s;animation-delay:-${(i * 3.1) % 12}s;transform:scale(${.6 + (i % 4) * .15})"></span>`).join('');
     // χαρακτήρες
     const saved = store.get('char', Theme.d.characters[0].id);
-    $('#chars').innerHTML = Theme.d.characters.map(c => `<label><input type="radio" name="char" value="${esc(c.id)}" ${c.id === saved ? 'checked' : ''}><img src="${c.img}" alt=""><span>${esc(c.name)}</span></label>`).join('');
+    $('#chars').innerHTML = Theme.d.characters.map(c => `<label title="${esc(c.title || '')}"><input type="radio" name="char" value="${esc(c.id)}" ${c.id === saved ? 'checked' : ''}><img src="${c.img}" alt="" loading="lazy"><span>${esc(c.name)}</span></label>`).join('');
     if (!document.querySelector('#chars input:checked')) document.querySelector('#chars input').checked = true;
     $('#name').value = store.get('name', '');
     $('#target').value = store.get('target', '1000');
