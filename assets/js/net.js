@@ -23,7 +23,7 @@
     }
 
     meta() { return this.seats.map(s => s && { name: s.name, char: s.char, kind: s.kind, style: s.kind === 'bot' ? s.style : undefined }); }
-    makeBot(char) { const e = this.charPool.find(x => x[1] === char); const style = (e && e[2]) || 'balanced'; return { style, bot: new G.TichuBot(style, this.level) }; }
+    makeBot(char) { const e = this.charPool.find(x => x[1] === char); const style = (e && e[2]) || 'balanced'; return { style, talk: (e && e[4]) || 0, bot: new G.TichuBot(style, this.level) }; }
 
     addLocal(info, send) { this.seats[0] = { ...info, kind: 'local', send }; return 0; }
 

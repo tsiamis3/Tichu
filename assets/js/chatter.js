@@ -26,10 +26,11 @@
     // Επιστρέφει true αν μίλησε. force = αγνοεί το cooldown (π.χ. αργοπορία)
     say(seat, key, about, prob = 1, force = false) {
       if (!this.enabled || !Chatter.P || seat == null || !this.isBot(seat)) return false;
-      const talk = (this.host.seats[seat].bot && this.host.seats[seat].bot.p.talk) || 1; // ομιλητικότητα του στυλ
+      const st = this.host.seats[seat];
+      const talk = st.talk || (st.bot && st.bot.p.talk) || 1;   // ομιλητικότητα: του χαρακτήρα, αλλιώς του στυλ
       if (Math.random() > Math.min(1, prob * talk)) return false;
       const now = Date.now();
-      if (!force && (now - this.last < 3500 || now - this.per[seat] < 9000)) return false;
+      if (!force && (now - this.last < 3500 || now - this.per[seat] < 9000 / talk)) return false;
       const lines = this.lines(seat, key);
       if (!lines || !lines.length) return false;
       return this.sayText(seat, pick(lines), about, now);
@@ -85,6 +86,7 @@
           Math.random() < .5 ? (this.say(pre.topSeat, 'bombed', seat, .8) || this.say(seat, 'myBomb', null, .8))
             : (this.say(seat, 'myBomb', null, .8) || this.say(pre.topSeat, 'bombed', seat, .8));
         } else if (combo.type === 'single' && combo.rank === 15) this.say(seat, 'myDragon', null, .45);
+        else if (pre.topSeat != null && T.team(pre.topSeat) !== T.team(seat)) this.say(pre.topSeat, 'beaten', seat, .12); // τον κέρδισε αντίπαλος
         if (g.finish.length === 1 && g.finish[0] === seat && pre.finish === 0) this.say(seat, 'outFirst', null, .8);
         if (last && last.k === 'roundEnd') this.roundEnd();
       } else if (a.type === 'pass') {
@@ -137,6 +139,7 @@
       if (!g) return null;
       if (key === 'slow' || key === 'slow2') { const t = g.pendingDragon ? g.pendingDragon.seat : g.turn; return t != null && t !== seat ? t : null; }
       if (['overtakePartner', 'bombPartner', 'passedDanger', 'dragonWrong', 'tichuSuccess'].includes(key)) return partner;
+      if (key === 'beaten') { const t = g.trick && g.trick.topSeat; return t != null && T.team(t) !== T.team(seat) ? t : opps[0]; }
       if (key === 'tichuCall' || key === 'tichuFail') return opps.find(o => g.calls[o]) ?? opps.sort((a, b) => g.hands[a].length - g.hands[b].length)[0];
       if (key === 'chatReply') return opps[0];
       return null;
@@ -215,7 +218,7 @@
     ['greet', 'Χαιρετισμός'], ['tichuSuccess', 'Μπράβο'], ['slow', 'Βιάσου'], ['overtakePartner', 'Με έκοψες!'],
     ['passedDanger', 'Γιατί πάσο;'], ['bombPartner', 'Βόμβα σε μένα;'], ['dragonWrong', 'Λάθος Δράκος'],
     ['tichuCall', 'Θα δούμε…'], ['tichuFail', 'Πείραγμα'], ['bombed', 'Αουτς'], ['myBomb', 'Μπουμ!'],
-    ['myDragon', 'Δράκος!'], ['outFirst', 'Καύχημα'], ['doubleWin', 'Διπλή!'],
+    ['myDragon', 'Δράκος!'], ['outFirst', 'Καύχημα'], ['doubleWin', 'Διπλή!'], ['beaten', 'Με κέρδισες'],
   ];
 
   G.TichuChatter = Chatter;

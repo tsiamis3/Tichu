@@ -22,6 +22,7 @@
       if (t.image) $('#table').style.background = `center/cover url("${t.image}")`;
       const imgs = [this.d.cardBack, ...Object.values(this.d.specials).map(s => s.img), ...Object.values(this.d.suits).map(s => s.icon), ...this.d.characters.map(c => c.img)];
       imgs.forEach(src => { const i = new Image(); i.src = src; });
+      Sfx.loadFiles(this.d.sounds);
     },
     char(id) { return this.d.characters.find(c => c.id === id) || this.d.characters[0]; },
     cardHTML(id) {
@@ -47,8 +48,16 @@
   const Sfx = {
     on: store.get('sound', true), ctx: null,
     init() { if (!this.ctx) try { this.ctx = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) {} },
+    files: {},
+    // Δικοί σου ήχοι από data/theme.json → sounds (αλλιώς οι συνθετικοί)
+    loadFiles(map) {
+      for (const [k, src] of Object.entries(map || {})) if (src && !k.startsWith('_')) { const a = new Audio(src); a.preload = 'auto'; this.files[k] = a; }
+    },
     play(kind) {
-      if (!this.on || !this.ctx) return;
+      if (!this.on) return;
+      const f = this.files[kind];
+      if (f) { try { const a = f.cloneNode(); a.volume = .9; const pr = a.play(); if (pr) pr.catch(() => {}); } catch (e) {} return; }
+      if (!this.ctx) return;
       const c = this.ctx, t = c.currentTime, g = c.createGain(); g.connect(c.destination);
       const tone = (f, dur, type = 'sine', vol = .2, f2) => {
         const o = c.createOscillator(), gg = c.createGain(); o.type = type; o.frequency.setValueAtTime(f, t);
@@ -523,7 +532,7 @@
       });
     },
     saveMenu() { const i = this.info(); store.set('name', i.name); store.set('char', i.char); store.set('target', $('#target').value); store.set('chatter', $('#chatter').checked); store.set('level', $('#level').value); store.set('speed', $('#speed').value); store.set('botuni', $('#botuni').value); },
-    newHost() { const h = new G.TichuNet.Host(); h.charPool = Theme.d.characters.map(c => [c.name, c.id, c.style || 'balanced', c.universe || '']); h.botUniverse = $('#botuni').value; h.level = $('#level').value; h.speed = +$('#speed').value; if (h.chatter) h.chatter.enabled = $('#chatter').checked; return h; },
+    newHost() { const h = new G.TichuNet.Host(); h.charPool = Theme.d.characters.map(c => [c.name, c.id, c.style || 'balanced', c.universe || '', c.talk || 0]); h.botUniverse = $('#botuni').value; h.level = $('#level').value; h.speed = +$('#speed').value; if (h.chatter) h.chatter.enabled = $('#chatter').checked; return h; },
     solo(presets) {
       this.saveMenu(); Sfx.init();
       this.host = this.newHost();
