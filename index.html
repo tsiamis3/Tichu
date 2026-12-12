@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="el">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Τίτσου</title>
+<meta name="claude:search" content="Online παιχνίδι καρτών Tichu (Τίτσου) για τέσσερις παίκτες σε δύο ομάδες, με bots ή με φίλους μέσω κωδικού δωματίου. Ιαπωνική αισθητική με κόκκινη λάκα, χρυσό και χαρακτήρες ζώα πολεμιστές. Τα φύλλα παίζονται με tap ή σύρσιμο, όπως σε Hearthstone.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans:wght@400;600;700;800&family=Noto+Serif:wght@700;900&family=Yuji+Syuku&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+<div class="sky" aria-hidden="true">
+  <div class="sun"></div>
+  <svg viewBox="0 0 1200 400" preserveAspectRatio="none">
+    <path d="M0 220 L140 120 L250 190 L380 60 L520 200 L640 110 L780 210 L900 90 L1040 190 L1200 120 V400 H0Z" fill="#3a2142" opacity=".75"/>
+    <path d="M0 290 L180 200 L330 270 L470 180 L640 280 L800 200 L960 280 L1100 220 L1200 260 V400 H0Z" fill="#26162f"/>
+    <g fill="#160c1c"><path d="M0 340 Q300 300 600 330 T1200 320 V400 H0Z"/>
+      <g transform="translate(860 262)"><rect x="8" y="14" width="7" height="60"/><rect x="58" y="14" width="7" height="60"/><path d="M-8 4 Q36 -8 82 4 L80 12 Q36 2 -6 12Z"/><rect x="0" y="20" width="74" height="6"/></g></g>
+  </svg>
+  <div id="petals"></div>
+</div>
+
+<!-- ΜΕΝΟΥ -->
+<section id="menu" class="screen">
+  <div class="menu-card">
+    <div class="logo"><span class="kanji" aria-hidden="true">龍</span><h1>Τίτσου</h1><p>Δράκος, Φοίνικας και μία ομάδα των δύο</p></div>
+    <label class="field">Όνομα<input id="name" maxlength="18" autocomplete="nickname" placeholder="Το όνομά σου"></label>
+    <div class="field">Ο χαρακτήρας σου<div class="chars" id="chars" role="radiogroup"></div></div>
+    <label class="field">Παιχνίδι μέχρι
+      <select id="target"><option value="500">500 πόντους (γρήγορο)</option><option value="1000" selected>1000 πόντους (κανονικό)</option></select></label>
+    <button id="btn-solo" class="btn primary">Παίξε με bots</button>
+    <div class="online">
+      <button id="btn-host" class="btn">Φτιάξε δωμάτιο για φίλους</button>
+      <div class="join"><input id="code" maxlength="4" placeholder="ΚΩΔ" aria-label="Κωδικός δωματίου" autocomplete="off"><button id="btn-join" class="btn">Μπες</button></div>
+      <p id="net-note" class="note"></p>
+    </div>
+    <button id="btn-rules" class="link">Κανόνες &amp; χειρισμός</button>
+  </div>
+</section>
+
+<!-- LOBBY -->
+<section id="lobby" class="screen" hidden>
+  <div class="menu-card">
+    <div class="logo"><h1 style="font-size:32px">Δωμάτιο</h1><p id="lobby-note">Στείλε τον κωδικό στους φίλους σου</p></div>
+    <div class="code" id="room-code">····</div>
+    <button id="btn-copy" class="btn">Αντιγραφή συνδέσμου</button>
+    <div class="seats-list" id="seats-list"></div>
+    <p class="note">Οι κενές θέσεις παίζονται από bots. Συμπαίκτες είναι όσοι κάθονται απέναντι (θέσεις 1–3 και 2–4).</p>
+    <div class="row" id="host-ctrls"><button id="btn-shuffle" class="btn">Ανακάτεμα ομάδων</button><button id="btn-start" class="btn primary">Ξεκίνα</button></div>
+    <button id="btn-leave" class="link">Πίσω</button>
+  </div>
+</section>
+
+<!-- ΠΑΙΧΝΙΔΙ -->
+<section id="game" class="screen" hidden>
+  <header class="bar">
+    <div class="score us"><small>Εμείς</small><b id="s-us">0</b></div>
+    <div class="score them"><small>Αυτοί</small><b id="s-them">0</b></div>
+    <span class="round" id="round"></span>
+    <button class="icon-btn" id="b-sound" aria-label="Ήχος"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 9h4l5-4v14l-5-4H4z"/><path id="snd-wave" d="M16 9a4 4 0 0 1 0 6M18.5 6.5a8 8 0 0 1 0 11"/></svg></button>
+    <button class="icon-btn" id="b-rules" aria-label="Κανόνες"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .8-1 1.5V14M12 17.5v.5"/></svg></button>
+    <button class="icon-btn" id="b-exit" aria-label="Έξοδος"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+  </header>
+  <div class="table" id="table">
+    <div class="seat" data-rel="2"></div>
+    <div class="seat" data-rel="3"></div>
+    <div class="seat" data-rel="1"></div>
+    <div class="wish" id="wish" hidden></div>
+    <div class="center" id="center" data-drop="play"><div class="trick" id="trick"></div><div class="status" id="status"></div></div>
+    <div id="recv-wrap"></div>
+    <div class="panel" id="panel" hidden></div>
+  </div>
+  <div class="me">
+    <div class="me-row"><div class="seat" data-rel="0"></div><div class="combo" id="combo"></div></div>
+    <div class="hand" id="hand" aria-label="Το χέρι σου"></div>
+    <div class="actions">
+      <button class="btn" id="b-sort">Ταξ.: αξία</button>
+      <button class="btn" id="b-hint">Βοήθεια</button>
+      <button class="btn" id="b-tichu" hidden>Τίτσου!</button>
+      <button class="btn" id="b-bomb" hidden>Βόμβα!</button>
+      <button class="btn" id="b-pass">Πάσο</button>
+      <button class="btn primary" id="b-play">Παίξε</button>
+    </div>
+  </div>
+</section>
+
+<div id="modal" class="modal" hidden><div class="sheet"><button class="btn close" id="modal-close">Κλείσιμο</button><div id="modal-body"></div></div></div>
+<div id="toasts" aria-live="polite"></div>
+
+<script src="https://cdn.jsdelivr.net/npm/marked@12.0.2/marked.min.js" defer></script>
+<script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js" defer></script>
+<script src="assets/js/engine.js" defer></script>
+<script src="assets/js/bot.js" defer></script>
+<script src="assets/js/hand.js" defer></script>
+<script src="assets/js/net.js" defer></script>
+<script src="assets/js/ui.js" defer></script>
+</body>
+</html>

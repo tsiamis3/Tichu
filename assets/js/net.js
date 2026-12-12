@@ -1,0 +1,157 @@
+// net.js — Host (ο «διαιτητής» που τρέχει το Game + bots) και σύνδεση online μέσω PeerJS (WebRTC, χωρίς δικό μας server).
+// Ο host είναι πάντα ένας από τους παίκτες. Οι υπόλοιποι στέλνουν μόνο κινήσεις· ο host στέλνει σε καθέναν το δικό του view.
+(function (G) {
+  'use strict';
+  const T = G.Tichu;
+  const PREFIX = 'tichu-ink-';
+  const BOT_NAMES = [['Κιτσούνε', 'kitsune'], ['Πόντα', 'tanuki'], ['Ουσάγκι', 'usagi'], ['Σάρου', 'saru']];
+
+  class Host {
+    constructor() {
+      this.seats = [null, null, null, null]; // {name, char, kind:'local'|'remote'|'bot', send, bot, prev}
+      this.game = null;
+      this.timers = [];
+      this.code = null;
+      this.peer = null;
+      this.onLobby = () => {};
+      this.speed = 1; // <1 = πιο γρήγορα bots
+    }
+
+    meta() { return this.seats.map(s => s && { name: s.name, char: s.char, kind: s.kind }); }
+
+    addLocal(info, send) { this.seats[0] = { ...info, kind: 'local', send }; return 0; }
+
+    freeSeat() { for (const s of [2, 1, 3]) if (!this.seats[s]) return s; return -1; }
+
+    join(info, send) {
+      let s = -1;
+      if (this.game) {
+        // επανασύνδεση: πάρε πίσω τη θέση με το ίδιο όνομα, αλλιώς οποιαδήποτε θέση bot
+        s = this.seats.findIndex(x => x && x.kind === 'bot' && x.prev === info.name);
+        if (s < 0) s = this.seats.findIndex(x => x && x.kind === 'bot');
+      } else s = this.freeSeat();
+      if (s < 0) return null;
+      const obj = this.seats[s] = { name: info.name, char: info.char, kind: 'remote', send };
+      this.lobbyChanged();
+      if (this.game) { this.broadcast(); this.schedule(); }
+      return obj;
+    }
+
+    leave(obj) {
+      const seat = this.seats.indexOf(obj), s = obj;
+      if (seat < 0 || s.kind !== 'remote') return;
+      if (this.game) this.seats[seat] = { name: s.name + ' (bot)', char: s.char, kind: 'bot', bot: new G.TichuBot(), prev: s.name };
+      else this.seats[seat] = null;
+      this.lobbyChanged();
+      if (this.game) { this.broadcast(); this.schedule(); }
+    }
+
+    shuffleTeams() {
+      const others = [1, 2, 3].map(i => this.seats[i]);
+      for (let i = others.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [others[i], others[j]] = [others[j], others[i]]; }
+      [1, 2, 3].forEach((s, i) => { this.seats[s] = others[i]; });
+      this.lobbyChanged();
+    }
+
+    lobbyChanged() {
+      const msg = { t: 'lobby', seats: this.meta(), code: this.code, started: !!this.game };
+      this.seats.forEach((s, i) => { if (s && s.kind === 'remote') s.send({ ...msg, you: i }); });
+      this.onLobby(msg);
+    }
+
+    start(target) {
+      const used = new Set(this.seats.filter(Boolean).map(s => s.char));
+      const pool = BOT_NAMES.filter(([, c]) => !used.has(c)).concat(BOT_NAMES);
+      let k = 0;
+      for (let i = 0; i < 4; i++) if (!this.seats[i]) { const [name, char] = pool[k++]; this.seats[i] = { name, char, kind: 'bot', bot: new G.TichuBot() }; }
+      this.game = new T.Game({ target });
+      this.lobbyChanged();
+      this.broadcast();
+      this.schedule();
+    }
+
+    act(seat, a) {
+      if (!this.game) return;
+      if (a.type === 'next' && seat !== 0) return; // μόνο ο host ξεκινάει νέο γύρο
+      if (a.type === 'newGame' && seat === 0) { this.game = new T.Game({ target: this.game.target }); this.broadcast(); this.schedule(); return; }
+      const r = this.game.act(seat, a);
+      if (!r.ok) { const s = this.seats[seat]; if (s && s.send) s.send({ t: 'err', err: r.err }); return; }
+      this.broadcast();
+      this.schedule();
+    }
+
+    broadcast() {
+      const meta = this.meta();
+      this.seats.forEach((s, i) => { if (s && s.send) s.send({ t: 'view', v: this.game.view(i), seats: meta }); });
+    }
+
+    schedule() {
+      this.timers.forEach(clearTimeout);
+      this.timers = [];
+      const g = this.game;
+      if (!g || g.phase === 'roundEnd' || g.phase === 'gameEnd') return;
+      this.seats.forEach((s, i) => {
+        if (!s || s.kind !== 'bot') return;
+        const a = s.bot.decide(g.view(i));
+        if (!a) return;
+        let delay = 450 + Math.random() * 500;
+        if (g.phase === 'play') delay = a.type === 'pass' ? 650 : 900 + Math.random() * 400;
+        if (g.phase === 'play' && g.turn !== i) delay = 1200; // βόμβα εκτός σειράς: λίγο χρόνο στους ανθρώπους
+        delay *= this.speed;
+        this.timers.push(setTimeout(() => {
+          const a2 = s.bot.decide(this.game.view(i)); // ξανα-αποφασίζει με την τρέχουσα κατάσταση
+          if (a2) this.act(i, a2);
+        }, delay));
+      });
+    }
+
+    // ---------- online ----------
+    openRoom(onReady, onError) {
+      if (!G.Peer) return onError('Η βιβλιοθήκη PeerJS δεν φορτώθηκε.');
+      const code = Array.from({ length: 4 }, () => 'ABCDEFGHJKLMNPQRSTUVWXYZ'[Math.floor(Math.random() * 24)]).join('');
+      let peer;
+      try { peer = new G.Peer(PREFIX + code, { debug: 0 }); } catch (e) { return onError(String(e.message || e)); }
+      this.peer = peer;
+      peer.on('open', () => { this.code = code; this.lobbyChanged(); onReady(code); });
+      peer.on('error', err => {
+        if (err.type === 'unavailable-id') { peer.destroy(); this.openRoom(onReady, onError); }
+        else onError(err.type || String(err));
+      });
+      peer.on('disconnected', () => { try { peer.reconnect(); } catch (e) {} });
+      peer.on('connection', conn => {
+        let me = null; // ο παίκτης μπορεί να αλλάξει θέση (ανακάτεμα ομάδων) → βρίσκουμε τη θέση δυναμικά
+        conn.on('data', msg => {
+          if (msg.t === 'hello' && !me) {
+            me = this.join({ name: String(msg.name || 'Παίκτης').slice(0, 18), char: msg.char }, m => { try { conn.send(m); } catch (e) {} });
+            if (!me) { conn.send({ t: 'full' }); setTimeout(() => conn.close(), 300); }
+          } else if (msg.t === 'act' && me) { const seat = this.seats.indexOf(me); if (seat >= 0) this.act(seat, msg.a); }
+        });
+        conn.on('close', () => { if (me) this.leave(me); me = null; });
+      });
+    }
+
+    close() { this.timers.forEach(clearTimeout); if (this.peer) try { this.peer.destroy(); } catch (e) {} }
+  }
+
+  // Client που συνδέεται σε απομακρυσμένο host
+  class RemoteClient {
+    constructor(code, info, onMsg, onError) {
+      if (!G.Peer) { onError('Η βιβλιοθήκη PeerJS δεν φορτώθηκε.'); return; }
+      const peer = this.peer = new G.Peer({ debug: 0 });
+      this.onMsg = onMsg;
+      let opened = false;
+      const timer = setTimeout(() => { if (!opened) onError('Δεν βρέθηκε δωμάτιο ' + code); }, 12000);
+      peer.on('open', () => {
+        const conn = this.conn = peer.connect(PREFIX + code.toUpperCase(), { reliable: true });
+        conn.on('open', () => { opened = true; clearTimeout(timer); conn.send({ t: 'hello', ...info }); });
+        conn.on('data', m => onMsg(m));
+        conn.on('close', () => onMsg({ t: 'closed' }));
+      });
+      peer.on('error', err => { clearTimeout(timer); onError(err.type === 'peer-unavailable' ? 'Δεν υπάρχει δωμάτιο με κωδικό ' + code : (err.type || String(err))); });
+    }
+    send(a) { if (this.conn && this.conn.open) this.conn.send({ t: 'act', a }); }
+    close() { try { this.peer.destroy(); } catch (e) {} }
+  }
+
+  G.TichuNet = { Host, RemoteClient, webrtcOK: () => typeof RTCPeerConnection !== 'undefined' };
+})(window);
