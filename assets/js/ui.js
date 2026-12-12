@@ -229,10 +229,17 @@
 
     renderRecv() {
       const v = this.v, box = $('#recv-wrap');
-      if (v.phase !== 'play' || !v.received || this.recvAck === v.round || v.trick && v.trick.plays.length > 1) { box.innerHTML = ''; return; }
+      // Φαίνεται ΜΟΝΟ αμέσως μετά την ανταλλαγή (πριν παιχτεί οποιοδήποτε φύλλο), για 5" ή μέχρι tap.
+      const fresh = v.phase === 'play' && v.received && this.recvAck !== v.round && v.counts.reduce((a, b) => a + b, 0) === 56;
+      if (!fresh) { if (v.phase === 'play') this.recvAck = v.round; box.innerHTML = ''; return; }
+      if (box.firstChild) return; // ήδη ανοιχτό
       box.innerHTML = `<div class="recv" title="Πάτα για απόκρυψη">${v.received.map(r =>
-        `<figure>${Theme.mini(r.id).replace('card mini', 'card mini')}<figcaption>${esc(this.name(r.from))}</figcaption></figure>`).join('')}</div>`;
-      box.firstChild.onclick = () => { this.recvAck = v.round; box.innerHTML = ''; };
+        `<figure>${Theme.mini(r.id)}<figcaption>${esc(this.name(r.from))}</figcaption></figure>`).join('')}</div>`;
+      const round = v.round;
+      const hide = () => { this.recvAck = round; box.innerHTML = ''; };
+      box.firstChild.onclick = hide;
+      clearTimeout(this.recvT);
+      this.recvT = setTimeout(hide, 5000);
     }
 
     // ---------- panels ανά φάση ----------
