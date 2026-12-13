@@ -175,6 +175,8 @@ body.arena .seat .nm, body.arena .seat .cnt, body.arena .status, body.arena .me-
 /* θέσεις παικτών */
 .seat { position: absolute; z-index: 3; display: grid; justify-items: center; gap: 2px; text-align: center; width: 96px; }
 .seat[data-rel="2"] { top: 8px; left: 50%; transform: translateX(-50%); }
+/* ο πάνω παίκτης: όνομα/στυλ/φύλλα δίπλα στο avatar (όχι από κάτω), για να μην πέφτουν πάνω στα φύλλα του κέντρου */
+.seat[data-rel="2"] { grid-template-columns: auto auto; align-items: center; justify-items: start; column-gap: 8px; text-align: left; width: max-content; max-width: 70%; }
 .seat[data-rel="3"] { left: 6px; top: 34%; }
 .seat[data-rel="1"] { right: 6px; top: 34%; }
 .ava { position: relative; width: 68px; height: 68px; border-radius: 50%; border: 3px solid #3a2a3a; background: #222; transition: box-shadow .3s, border-color .3s; }
@@ -341,7 +343,7 @@ table.sc { width: 100%; border-collapse: collapse; font-size: 15px; }
 .modal .sheet h1, .modal .sheet h2 { color: var(--gold); font-family: var(--head); }
 .modal .sheet li { margin: 3px 0; }
 .modal .close { justify-self: end; }
-#toasts { position: fixed; z-index: 60; left: 50%; top: 58px; transform: translateX(-50%); display: grid; gap: 6px; justify-items: center; pointer-events: none; width: max-content; max-width: 92vw; }
+#toasts { position: fixed; z-index: 60; left: 50%; top: clamp(58px, 30vh, 260px); transform: translateX(-50%); display: grid; gap: 6px; justify-items: center; pointer-events: none; width: max-content; max-width: 92vw; }
 .toast { padding: 8px 16px; border-radius: 12px; background: rgba(20, 14, 30, .94); border: 1px solid var(--gold-d); font-weight: 600; box-shadow: 0 6px 20px rgba(0, 0, 0, .5); animation: pop .25s; text-align: center; }
 .toast.big { font: 900 26px/1.1 var(--head); color: var(--gold); border-color: var(--gold); padding: 10px 22px; }
 .toast.err { border-color: #ff6a52; color: #ffc2b6; }
@@ -374,6 +376,16 @@ table.sc { width: 100%; border-collapse: collapse; font-size: 15px; }
   .sheet.ex > h2, .sheet.ex > p { display: none; }
   .sheet.ex .row { flex-direction: column; }
   .slot { min-height: calc(var(--tw) * 1.4 + 26px); padding: 4px; }
+  /* ανταλλαγή σε χαμηλό οριζόντιο κινητό: όλα σε μία λωρίδα, να χωράνε και τα δύο κουμπιά */
+  .panel.lite { place-items: start center; }
+  #toasts { top: 46%; }
+  .table { overflow: visible; }
+  .sheet.ex { max-height: none; overflow: visible; padding: 6px 8px; gap: 6px; grid-template-columns: minmax(0, 1fr) 96px; }
+  .sheet.ex .slots { gap: 4px; }
+  .sheet.ex .slot { min-height: calc(var(--tw) * 1.4 + 18px); padding: 2px; gap: 2px; }
+  .sheet.ex .slot small { font-size: 10px; line-height: 1.1; }
+  .sheet.ex .row { gap: 4px; }
+  .sheet.ex .row .btn { min-height: 32px; padding: 2px 6px; font-size: 13px; }
 }
 @media (min-width: 900px) {
   .seat { width: 124px; }
