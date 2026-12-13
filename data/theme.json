@@ -339,6 +339,46 @@
       "src": ""
     },
     {
+      "id": "arena-ke",
+      "name": "Πίστα: Κωνσταντίνου και Ελένης",
+      "universe": "Κωνσταντίνου και Ελένης",
+      "arena": true,
+      "src": "assets/backgrounds/arena-ke.jpg",
+      "felt": "#2f6b45",
+      "feltDark": "#12301f",
+      "rim": "#6b4426",
+      "tilt": 18,
+      "dim": 0.25,
+      "blur": 1.5
+    },
+    {
+      "id": "arena-marmita",
+      "name": "Πίστα: Μαρμίτα",
+      "universe": "MarmitoUniverse",
+      "arena": true,
+      "src": "assets/backgrounds/arena-marmita.jpg",
+      "felt": "#1f4fa3",
+      "feltDark": "#0b1f4a",
+      "rim": "#e6c11c",
+      "tilt": 18,
+      "dim": 0.3,
+      "blur": 2
+    },
+    {
+      "id": "arena-ai",
+      "name": "Πίστα: Νέο-Έντο (AI-generated)",
+      "universe": "AI-generated-Universe",
+      "arena": true,
+      "src": "assets/backgrounds/arena-ai.jpg",
+      "felt": "#4a1f7a",
+      "feltDark": "#170733",
+      "rim": "#22e1ff",
+      "glow": 26,
+      "tilt": 20,
+      "dim": 0.15,
+      "blur": 0
+    },
+    {
       "id": "kwnstantinou",
       "name": "Κωνσταντίνου και Ελένης",
       "src": "assets/backgrounds/kwnstantinou.mp4",
@@ -346,5 +386,5 @@
       "dim": 0.45
     }
   ],
-  "_help_backgrounds": "backgrounds: φόντα τραπεζιού. src = εικόνα (jpg/png/webp/gif) ή βίντεο (mp4/webm, παίζει χωρίς ήχο σε λούπα). dim = πόσο σκουραίνει (0–0.8) για να διαβάζονται τα φύλλα. Κενό src = η κλασική τσόχα. Βάλε τα αρχεία στο assets/backgrounds/. Τα GIF καλύτερα να γίνονται mp4 (πολύ μικρότερα)."
+  "_help_backgrounds": "Πίστες: με \"arena\": true η εικόνα μπαίνει πίσω από όλη την οθόνη και το τραπέζι μένει τσόχα με χρώμα felt/feltDark, στεφάνι rim και κλίση tilt (μοίρες)· blur = θόλωμα φόντου σε px. backgrounds: φόντα τραπεζιού. src = εικόνα (jpg/png/webp/gif) ή βίντεο (mp4/webm, παίζει χωρίς ήχο σε λούπα). dim = πόσο σκουραίνει (0–0.8) για να διαβάζονται τα φύλλα. Κενό src = η κλασική τσόχα. Βάλε τα αρχεία στο assets/backgrounds/. Τα GIF καλύτερα να γίνονται mp4 (πολύ μικρότερα)."
 }

@@ -146,14 +146,31 @@ img { max-width: 100%; }
 .bg-layer::after { content: ''; position: absolute; inset: 0; background: radial-gradient(ellipse at 50% 50%, rgba(0, 0, 0, calc(var(--dim) * .7)), rgba(0, 0, 0, calc(var(--dim) + .15))); }
 .table.custom-bg::after { display: none; }
 .table.custom-bg .seat .nm, .table.custom-bg .seat .cnt, .table.custom-bg .status { text-shadow: 0 1px 3px #000, 0 0 8px #000; }
+
+/* Πίστες (theme.json → backgrounds με "arena": true): φωτογραφία πίσω από όλη την οθόνη,
+   και το τραπέζι μένει τσόχα (χρώμα της πίστας) με κλίση προς τα πίσω. */
+.arena-bg { position: fixed; inset: 0; z-index: -1; overflow: hidden; background: #000; }
+.arena-bg img { width: 100%; height: 100%; object-fit: cover; display: block; filter: blur(var(--blur, 1.5px)) saturate(1.08); transform: scale(1.04); }
+.arena-bg::after { content: ''; position: absolute; inset: 0; background: linear-gradient(rgba(0, 0, 0, calc(var(--dim) * .55)), rgba(0, 0, 0, calc(var(--dim) + .25))); }
+body.arena .sky { display: none; }
+body.arena .table { background: none; border: 0; box-shadow: none; overflow: visible; }
+body.arena .table::before, body.arena .table::after { display: none; }
+.arena-felt { position: absolute; inset: 1% 2.5% 0; z-index: 0; pointer-events: none; border-radius: 44% / 38%;
+  background: radial-gradient(ellipse at 50% 42%, var(--felt) 0%, var(--felt-d) 82%);
+  border: clamp(9px, 1.6vmin, 16px) solid var(--rim, #5a3418);
+  box-shadow: inset 0 0 0 2px rgba(255, 255, 255, .10), inset 0 0 70px rgba(0, 0, 0, .55), 0 26px 38px rgba(0, 0, 0, .6), 0 6px 0 rgba(0, 0, 0, .45), 0 0 var(--glow, 0px) var(--rim, transparent), inset 0 0 calc(var(--glow, 0px) * .6) var(--rim, transparent);
+  transform: perspective(1100px) rotateX(var(--tilt, 18deg)); transform-origin: 50% 100%; }
+.arena-felt::before { content: ''; position: absolute; inset: 12px; border-radius: inherit; border: 1px solid rgba(226, 176, 82, .35); }
+.arena-felt::after { content: '天'; position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); font: 30vmin/1 var(--kanji); color: rgba(0, 0, 0, .16); }
+body.arena .seat .nm, body.arena .seat .cnt, body.arena .status, body.arena .me-row .nm { text-shadow: 0 1px 3px #000, 0 0 8px #000; }
 #bg-select { flex: 1; min-width: 140px; min-height: 40px; padding: 6px 10px; border-radius: 10px; border: 2px solid #4a3e5e; background: #120f20; color: var(--ink); }
 
 /* θέσεις παικτών */
-.seat { position: absolute; z-index: 3; display: grid; justify-items: center; gap: 2px; text-align: center; width: 84px; }
+.seat { position: absolute; z-index: 3; display: grid; justify-items: center; gap: 2px; text-align: center; width: 96px; }
 .seat[data-rel="2"] { top: 8px; left: 50%; transform: translateX(-50%); }
 .seat[data-rel="3"] { left: 6px; top: 34%; }
 .seat[data-rel="1"] { right: 6px; top: 34%; }
-.ava { position: relative; width: 54px; height: 54px; border-radius: 50%; border: 3px solid #3a2a3a; background: #222; transition: box-shadow .3s, border-color .3s; }
+.ava { position: relative; width: 68px; height: 68px; border-radius: 50%; border: 3px solid #3a2a3a; background: #222; transition: box-shadow .3s, border-color .3s; }
 .ava img { width: 100%; height: 100%; border-radius: 50%; display: block; }
 .seat .nm { font-size: 13px; font-weight: 700; line-height: 1.15; max-width: 100%; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow-wrap: anywhere; text-shadow: 0 1px 2px #000; }
 .seat .sty { font-size: 11px; color: var(--gold); opacity: .85; line-height: 1.1; }
@@ -228,7 +245,7 @@ body:has(.hand.is-dragging) .center { border-color: rgba(226, 176, 82, .5); back
 .me { padding: 0 6px 6px; display: grid; gap: 4px; }
 .me-row { display: flex; align-items: center; gap: 10px; min-height: 44px; }
 .me-row .seat { position: relative; width: auto; display: flex; gap: 8px; align-items: center; }
-.me-row .ava { width: 40px; height: 40px; }
+.me-row .ava { width: 52px; height: 52px; }
 .me-row .seat { flex: none; }
 .me-row .nm { white-space: nowrap; -webkit-line-clamp: 1; }
 .me-row .bubble { position: static; }
@@ -331,13 +348,13 @@ table.sc { width: 100%; border-collapse: collapse; font-size: 15px; }
   .table { margin: 4px 6px; border-radius: 18px; }
   .seat[data-rel="2"] { top: 4px; }
   .seat[data-rel="3"], .seat[data-rel="1"] { top: 26%; }
-  .ava { width: 38px; height: 38px; }
+  .ava { width: 48px; height: 48px; }
   .seat .nm, .seat .sty { font-size: 11px; color: var(--gold); opacity: .85; line-height: 1.1; }
 .seat .cnt { font-size: 12px; }
   .center { top: 60%; height: calc(var(--tw) * 1.4 + 44px); }
   .me { grid-template-columns: minmax(0, 1fr) 200px; align-items: end; column-gap: 8px; }
   .me-row { grid-column: 1 / -1; min-height: 30px; }
-  .me-row .ava { width: 30px; height: 30px; }
+  .me-row .ava { width: 38px; height: 38px; }
   .hand { height: calc(var(--ch) * 1.32); }
   .actions { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; align-self: center; }
   .actions .btn { min-height: 40px; padding: 4px 6px; font-size: 14px; }
@@ -352,9 +369,16 @@ table.sc { width: 100%; border-collapse: collapse; font-size: 15px; }
   .slot { min-height: calc(var(--tw) * 1.4 + 26px); padding: 4px; }
 }
 @media (min-width: 900px) {
-  .seat { width: 110px; }
-  .ava { width: 72px; height: 72px; }
+  .seat { width: 124px; }
+  .ava { width: 92px; height: 92px; }
   .seat[data-rel="3"] { left: 24px; }
   .seat[data-rel="1"] { right: 24px; }
   .seat .nm { font-size: 15px; }
 }
+
+/* «Γύρισε το κινητό» (όπου δεν κλειδώνει μόνο του σε οριζόντιο) */
+.rotate-hint { position: fixed; inset: 0; z-index: 200; display: grid; place-items: center; padding: 24px; text-align: center; background: rgba(10, 6, 18, .93); color: var(--ink); }
+.rotate-hint b { display: block; font: 700 22px var(--head); color: var(--gold); margin: 10px 0 4px; }
+.rotate-hint p { margin: 0 0 18px; color: var(--muted); }
+.rot-ic { font-size: 64px; animation: rot 1.8s ease-in-out infinite; }
+@keyframes rot { 0%, 25% { transform: rotate(0); } 55%, 100% { transform: rotate(-90deg); } }

@@ -159,8 +159,9 @@
     },
     apply() {
       const table = $('#table');
-      table.querySelectorAll('.bg-layer').forEach(x => x.remove());
+      table.querySelectorAll('.bg-layer, .arena-felt').forEach(x => x.remove());
       const b = this.cur === 'own' ? this.own : this.list().find(x => x.id === this.cur);
+      if (this.arena(b)) { table.classList.remove('custom-bg'); return; }
       const on = !!(b && b.src);
       table.classList.toggle('custom-bg', on);
       if (!on) return;
@@ -179,6 +180,23 @@
         const img = document.createElement('img'); img.src = b.src; img.alt = ''; layer.appendChild(img);
       }
       table.prepend(layer);
+    },
+    // Πίστα: φωτογραφία σε όλη την οθόνη + τσόχα με το χρώμα της πίστας και κλίση (tilt σε μοίρες)
+    arena(b) {
+      const on = !!(b && b.arena && b.src), ab = $('#arena-bg'), root = document.documentElement.style, t = Theme.d.table || {};
+      document.body.classList.toggle('arena', on);
+      ab.hidden = !on; ab.innerHTML = '';
+      root.setProperty('--felt', on && b.felt || t.felt || '#6b1d18');
+      root.setProperty('--felt-d', on && b.feltDark || t.feltDark || '#3d0f0c');
+      if (!on) return false;
+      ab.innerHTML = `<img src="${esc(b.src)}" alt="">`;
+      ab.style.setProperty('--dim', b.dim != null ? b.dim : .3);
+      ab.style.setProperty('--blur', (b.blur != null ? b.blur : 1.5) + 'px');
+      root.setProperty('--rim', b.rim || '#5a3418');
+      root.setProperty('--tilt', (b.tilt != null ? b.tilt : 18) + 'deg');
+      root.setProperty('--glow', (b.glow || 0) + 'px');                       // νέον λάμψη στο στεφάνι
+      const f = document.createElement('div'); f.className = 'arena-felt'; $('#table').prepend(f);
+      return true;
     },
   };
 
@@ -218,7 +236,37 @@
   }
   function closeModal() { $('#modal').hidden = true; }
 
-  function show(id) { for (const s of ['menu', 'setup', 'lobby', 'game']) $('#' + s).hidden = s !== id; $('#b-vol-float').hidden = id === 'game'; }
+  function show(id) { for (const s of ['menu', 'setup', 'lobby', 'game']) $('#' + s).hidden = s !== id; $('#b-vol-float').hidden = id === 'game'; Land.check(); }
+
+  // ================= Οριζόντια στο κινητό =================
+  // Στην αρχή του παιχνιδιού (μέσα στο πάτημα του κουμπιού): πλήρης οθόνη + κλείδωμα σε οριζόντιο (Android).
+  // Όπου δεν υποστηρίζεται το κλείδωμα (iPhone), εμφανίζεται «Γύρισε το κινητό» όσο το κινητό είναι όρθιο.
+  const Land = {
+    dismissed: false,
+    phone() { return matchMedia('(pointer: coarse)').matches && Math.min(screen.width, screen.height) < 700; },
+    enter() {
+      if (!this.phone()) return;
+      const el = document.documentElement;
+      const lock = () => { try { const p = screen.orientation && screen.orientation.lock && screen.orientation.lock('landscape'); if (p) p.catch(() => {}); } catch (e) {} };
+      try {
+        if (!document.fullscreenElement && el.requestFullscreen) el.requestFullscreen({ navigationUI: 'hide' }).then(lock, lock);
+        else lock();
+      } catch (e) { lock(); }
+    },
+    exit() {
+      try { screen.orientation && screen.orientation.unlock && screen.orientation.unlock(); } catch (e) {}
+      if (document.fullscreenElement && document.exitFullscreen) document.exitFullscreen().catch(() => {});
+    },
+    check() {
+      const box = $('#rotate'); if (!box) return;
+      box.hidden = !(this.phone() && !this.dismissed && !$('#game').hidden && innerHeight > innerWidth);
+    },
+    init() {
+      addEventListener('resize', () => this.check());
+      addEventListener('orientationchange', () => setTimeout(() => this.check(), 200));
+      $('#rotate-skip').onclick = () => { this.dismissed = true; this.check(); };
+    },
+  };
 
   // ================= Οθόνη παιχνιδιού =================
   class GameUI {
@@ -852,14 +900,15 @@
 
     App.ui = new GameUI(App);
     Emotes.init();
+    Land.init();
     $('#btn-solo').onclick = () => Setup.open();
-    $('#setup-go').onclick = () => Setup.go();
+    $('#setup-go').onclick = () => { Land.enter(); Setup.go(); };
     $('#setup-back').onclick = () => show('menu');
     $('#setup-random').onclick = () => { Setup.seats = { 1: '', 2: '', 3: '' }; Setup.editing = null; Setup.save(); Setup.render(); };
     $('#btn-host').onclick = () => App.hostRoom();
-    $('#btn-join').onclick = () => App.join();
+    $('#btn-join').onclick = () => { Land.enter(); App.join(); };
     $('#code').addEventListener('keydown', e => { if (e.key === 'Enter') App.join(); });
-    $('#btn-start').onclick = () => App.host && App.host.start(+$('#target').value);
+    $('#btn-start').onclick = () => { Land.enter(); App.host && App.host.start(+$('#target').value); };
     $('#btn-shuffle').onclick = () => App.host && App.host.shuffleTeams();
     $('#btn-leave').onclick = () => App.reset();
     $('#btn-copy').onclick = async () => {
@@ -876,6 +925,7 @@
     $('#modal-close').onclick = closeModal;
     $('#modal').addEventListener('click', e => { if (e.target.id === 'modal') closeModal(); });
     $('#b-exit').onclick = () => {
+      Land.exit();
       modal(`<h2>Έξοδος από το παιχνίδι;</h2><p>${App.host && App.host.peer ? 'Είσαι ο οικοδεσπότης — το δωμάτιο θα κλείσει για όλους.' : 'Η παρτίδα θα χαθεί.'}</p>
         <div class="row"><button class="btn" id="x-no">Μένω</button><button class="btn primary" id="x-yes">Έξοδος</button></div>`);
       $('#x-no').onclick = closeModal;
