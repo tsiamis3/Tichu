@@ -249,6 +249,61 @@
       "universe": "Κωνσταντίνου και Ελένης",
       "talk": 1
     }
+,
+    {
+      "id": "bougatsas",
+      "name": "Μπουγάτσας",
+      "title": "Αρειανός, πόνταρε ένα χιλιαρικάκι",
+      "img": "assets/sprites/char-bougatsas.webp",
+      "style": "gambler",
+      "universe": "MarmitoUniverse",
+      "talk": 2
+    },
+    {
+      "id": "tregias",
+      "name": "Τρέγιας",
+      "title": "του Λαϊκού Δικαστηρίου",
+      "img": "assets/sprites/char-tregias.webp",
+      "style": "cautious",
+      "universe": "MarmitoUniverse",
+      "talk": 1
+    },
+    {
+      "id": "droulingk",
+      "name": "Ντρούλινγκ",
+      "title": "Ζάχος, της Μαρμίτας",
+      "img": "assets/sprites/char-droulingk.webp",
+      "style": "balanced",
+      "universe": "MarmitoUniverse",
+      "talk": 1
+    },
+    {
+      "id": "aslamas",
+      "name": "Ασλαμάς",
+      "title": "στήνει παγίδες σε ακροατές",
+      "img": "assets/sprites/char-aslamas.webp",
+      "style": "trickster",
+      "universe": "MarmitoUniverse",
+      "talk": 1
+    },
+    {
+      "id": "chatzinakos",
+      "name": "Χατζηνάκος",
+      "title": "εκρήγνυται με τη διαιτησία",
+      "img": "assets/sprites/char-chatzinakos.webp",
+      "style": "aggressive",
+      "universe": "MarmitoUniverse",
+      "talk": 2
+    },
+    {
+      "id": "kyria",
+      "name": "Η κυρία με τα τατουάζ",
+      "title": "Ηρακλειδέας",
+      "img": "assets/sprites/char-kyria.webp",
+      "style": "bomber",
+      "universe": "MarmitoUniverse",
+      "talk": 1
+    }
   ],
   "table": {
     "felt": "#6b1d18",
