@@ -281,6 +281,9 @@ body:has(.hand.is-dragging) .center { border-color: rgba(226, 176, 82, .5); back
 .em-head img { width: 32px; height: 32px; border-radius: 50%; }
 .em-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; max-height: 46vh; overflow-y: auto; }
 .em-grid .btn { min-height: 42px; padding: 6px 8px; font-size: 14px; }
+.em-lines { grid-template-columns: 1fr; }
+.em-lines .btn { min-height: 0; text-align: left; justify-content: flex-start; line-height: 1.25; font-size: 13.5px;
+  display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; white-space: normal; }
 .say.r0 { position: fixed; z-index: 40; }
 .say.r0::before { top: auto; bottom: -9px; left: 22px; transform: rotate(225deg); }
 .say.human { background: #e9f6ee; border-color: var(--jade); }

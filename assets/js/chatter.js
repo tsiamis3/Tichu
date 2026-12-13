@@ -173,6 +173,22 @@
     }
     // Κατηγορίες που έχει ο χαρακτήρας (με τουλάχιστον μία ατάκα)
     static emotesFor(ch) { return Chatter.EMOTES.filter(([k]) => Chatter.charLines(ch, k).length); }
+    // Όλες οι ατάκες του χαρακτήρα ως ξεχωριστές επιλογές (χωρίς κατηγορίες): [{ id: 'κατηγορία#θέση', text }]
+    // Ίδιο κείμενο σε δύο κατηγορίες → μία φορά. Ατάκες σε σειρά → ένα κουμπί που προχωράει τη σειρά.
+    static emoteItems(ch) {
+      const out = [], seen = new Set();
+      for (const [k] of Chatter.EMOTES) {
+        const e = Chatter.charEntry(ch, k), lines = Chatter.charLines(ch, k);
+        if (!lines.length) continue;
+        if (e && !Array.isArray(e) && e.sequence) { out.push({ id: k, text: lines.map(l => typeof l === 'string' ? l : l.text).join('… ') }); continue; }
+        lines.forEach((l, i) => {
+          const text = typeof l === 'string' ? l : l.text;
+          if (seen.has(text)) return;
+          seen.add(text); out.push({ id: k + '#' + i, text });
+        });
+      }
+      return out;
+    }
 
     // Σε ποιον απευθύνεται το emote ({name})
     emoteTarget(seat, key) {
@@ -187,8 +203,11 @@
       return null;
     }
 
+    // key = 'κατηγορία' (τυχαία ατάκα της) ή 'κατηγορία#θέση' (συγκεκριμένη ατάκα από το μενού)
     emote(seat, key) {
       const s = this.host.seats[seat];
+      let idx = null;
+      if (typeof key === 'string' && key.includes('#')) { const [k, i] = key.split('#'); key = k; idx = parseInt(i, 10); }
       if (!s || !Chatter.EMOTES.some(([k]) => k === key)) return;
       const now = Date.now();
       if (now - (s.lastEmote || 0) < 2500) return;          // όριο ρυθμού
@@ -201,6 +220,8 @@
       if (e && !Array.isArray(e) && e.sequence) {             // ατάκες σε σειρά: η επόμενη σε κάθε πάτημα
         s.seq = s.seq || {};
         const i = (s.seq[key] || 0) % lines.length; s.seq[key] = i + 1; text = typeof lines[i] === 'string' ? lines[i] : lines[i].text;
+      } else if (idx != null && lines[idx]) {
+        text = typeof lines[idx] === 'string' ? lines[idx] : lines[idx].text;
       } else {
         text = this.pickFor(lines, target, target == null);
         if (!text) return;

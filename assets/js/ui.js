@@ -782,7 +782,7 @@
   };
 
   // ================= Emotes (αντί για τσατ) =================
-  // Πατάς το avatar σου → κατηγορίες ατακών του χαρακτήρα σου (χωρίς να φαίνονται οι φράσεις).
+  // Πατάς το avatar σου → όλες οι ατάκες του χαρακτήρα σου, η καθεμία ξεχωριστό κουμπί με το κείμενό της.
   const Emotes = {
     last: 0,
     init() {
@@ -795,11 +795,11 @@
     toggle(on = $('#emotes').hidden) {
       const box = $('#emotes');
       if (!on) { box.hidden = true; return; }
-      const list = G.TichuChatter.emotesFor(this.myChar());
+      const list = G.TichuChatter.emoteItems(this.myChar());
       if (!list.length) { toast('Ο χαρακτήρας σου δεν έχει ατάκες'); return; }
       const ch = Theme.char(this.myChar());
       box.innerHTML = `<div class="em-head"><img src="${ch.img}" alt=""><b>${esc(ch.name)}</b></div>` +
-        `<div class="em-grid">${list.map(([k, label]) => `<button type="button" class="btn" data-k="${k}" role="menuitem">${esc(label)}</button>`).join('')}</div>`;
+        `<div class="em-grid em-lines">${list.map(it => `<button type="button" class="btn" data-k="${esc(it.id)}" role="menuitem" title="${esc(it.text.replace(/\{name\}/g, '…'))}">${esc(it.text.replace(/\{name\}/g, '…'))}</button>`).join('')}</div>`;
       box.querySelectorAll('[data-k]').forEach(b => b.onclick = () => this.send(b.dataset.k));
       box.hidden = false;
     },
