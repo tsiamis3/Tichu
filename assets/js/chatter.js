@@ -78,7 +78,19 @@
     sayText(seat, text, about, now = Date.now()) {
       text = text.replace(/\{name\}/g, about != null ? this.name(about) : '');
       this.last = this.per[seat] = now;
-      setTimeout(() => this.host.emit({ t: 'say', seat, text }), 550); // μετά το animation του φύλλου
+      setTimeout(() => { this.host.emit({ t: 'say', seat, text }); this.chorus(seat, text); }, 550); // μετά το animation του φύλλου
+      return true;
+    }
+
+    // Χορωδία (phrases.json → _chorus): όταν ο χαρακτήρας "from" λέει ακριβώς το "text",
+    // όλοι οι υπόλοιποι στο τραπέζι φωνάζουν το "reply" (π.χ. Πέγκυ: «Να σας παίξω λίγο;» → «ΟΧΙ !»).
+    chorus(seat, text) {
+      const list = (Chatter.P && Chatter.P._chorus) || [];
+      const st = this.host.seats[seat], ch = st && st.char;
+      const c = list.find(x => x && x.text === text && x.reply && (!x.from || x.from === ch));
+      if (!c) return false;
+      [0, 1, 2, 3].filter(s => s !== seat && this.host.seats[s])
+        .forEach((s, i) => setTimeout(() => this.host.emit({ t: 'say', seat: s, text: c.reply }), 1100 + i * 180));
       return true;
     }
 
@@ -195,6 +207,7 @@
       }
       text = target != null ? text.replace(/\{name\}/g, this.name(target)) : text.replace(/,?\s*\{name\}/g, '').replace(/^\s*[,.]\s*/, '');
       this.host.emit({ t: 'say', seat, text, emote: true });
+      if (this.chorus(seat, text)) return;                  // η χορωδία είναι η απάντηση
       if (this.host.game && !this.isBot(seat)) setTimeout(() => this.reply(seat), 900);
     }
 

@@ -203,6 +203,51 @@
       "style": "trickster",
       "universe": "Κωνσταντίνου και Ελένης",
       "talk": 2
+    },
+    {
+      "id": "peggy",
+      "name": "Πέγκυ Καρρά",
+      "title": "γκαρσόνα Β' και γνωστή ηθοποιός",
+      "img": "assets/sprites/char-peggy.webp",
+      "style": "aggressive",
+      "universe": "Κωνσταντίνου και Ελένης",
+      "talk": 2
+    },
+    {
+      "id": "manthos",
+      "name": "Μάνθος Φουστάνος",
+      "title": "σαχλοκαζανόβας με Πόρσε",
+      "img": "assets/sprites/char-manthos.webp",
+      "style": "gambler",
+      "universe": "Κωνσταντίνου και Ελένης",
+      "talk": 2
+    },
+    {
+      "id": "nikolas",
+      "name": "Νικόλας",
+      "title": "ο μπάρμαν",
+      "img": "assets/sprites/char-nikolas.webp",
+      "style": "balanced",
+      "universe": "Κωνσταντίνου και Ελένης",
+      "talk": 1
+    },
+    {
+      "id": "matina",
+      "name": "Ματίνα Μανταρινάκη",
+      "title": "το ταπεινό χαμομηλάκι",
+      "img": "assets/sprites/char-matina.webp",
+      "style": "teamplayer",
+      "universe": "Κωνσταντίνου και Ελένης",
+      "talk": 2
+    },
+    {
+      "id": "nasos",
+      "name": "Νάσος Ζέπελιν",
+      "title": "ο φίλος δι' αλληλογραφίας από την Αυστραλία",
+      "img": "assets/sprites/char-nasos.webp",
+      "style": "bomber",
+      "universe": "Κωνσταντίνου και Ελένης",
+      "talk": 1
     }
   ],
   "table": {
