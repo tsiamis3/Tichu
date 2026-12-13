@@ -694,7 +694,7 @@
       let done = false;
       const t = setTimeout(() => { if (!done) fail('δεν απάντησε ο server σύνδεσης'); }, 12000);
       const fail = err => { clearTimeout(t); done = true; h.close(); this.host = null; note.className = 'note err'; note.textContent = 'Δεν άνοιξε δωμάτιο (' + err + '). ' + netHint(); show('menu'); };
-      h.openRoom(() => { done = true; clearTimeout(t); note.textContent = ''; }, fail);
+      h.openRoom(() => { done = true; clearTimeout(t); note.textContent = ''; }, fail, msg => toast(msg, 'err'));
     },
     join() {
       this.saveMenu(); Sfx.init();
@@ -703,9 +703,9 @@
       if (code.length !== 4) { note.className = 'note err'; note.textContent = 'Ο κωδικός έχει 4 γράμματα.'; return; }
       note.className = 'note'; note.textContent = 'Σύνδεση στο ' + code + '…';
       this.client = new G.TichuNet.RemoteClient(code, this.info(), m => this.onMsg(m), err => {
-        note.className = 'note err'; note.textContent = err + '. ' + netHint();
+        note.className = 'note err'; note.textContent = err + ' ' + netHint();
         if (this.client) this.client.close(); this.client = null;
-      });
+      }, st => { note.className = 'note'; note.textContent = st; });
     },
     reset() {
       if (this.host) this.host.close();
