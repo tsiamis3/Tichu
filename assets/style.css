@@ -122,7 +122,14 @@ img { max-width: 100%; }
 .row > .btn { flex: 1; }
 
 /* ---------- παιχνίδι ---------- */
-#game { display: grid; grid-template-rows: auto minmax(0, 1fr) auto; height: 100dvh; padding-bottom: env(safe-area-inset-bottom); }
+#game { display: grid; grid-template-rows: auto minmax(0, 1fr) auto; height: 100vh; height: 100dvh; padding-bottom: env(safe-area-inset-bottom); }
+/* κινητό: τα φύλλα πιο ψηλά, να μην κόβονται από τη μπάρα/τις γωνίες της οθόνης */
+@media (pointer: coarse) {
+  #game { padding: 0 env(safe-area-inset-right) calc(env(safe-area-inset-bottom) + 16px) env(safe-area-inset-left); }
+}
+@media (pointer: coarse) and (orientation: landscape) and (max-height: 560px) {
+  #game { padding-bottom: calc(env(safe-area-inset-bottom) + 22px); }
+}
 .bar { display: flex; align-items: center; gap: 8px; padding: 6px 10px; background: linear-gradient(#24112a, #160c1c); border-bottom: 2px solid var(--gold-d); }
 .score { display: flex; align-items: baseline; gap: 6px; font-weight: 700; }
 .score b { font: 900 22px/1 var(--head); color: var(--gold); }

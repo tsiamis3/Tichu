@@ -136,7 +136,8 @@
         d.moved = true;
         // πρόθεση: κάθετα = σήκωσε/παίξε, οριζόντια = άλλαξε σειρά (μόνο για ένα φύλλο)
         d.mode = Math.abs(dy) > Math.abs(dx) ? 'lift' : 'reorder';
-        d.group = this.sel.has(d.id) ? this.selected() : [d.id];
+        // στην ανταλλαγή (single) τραβιέται μόνο το φύλλο που έπιασες, όχι όλος ο επιλεγμένος συνδυασμός
+        d.group = this.sel.has(d.id) && !this.single ? this.selected() : [d.id];
         // ο τραβηγμένος μπροστά
         d.group = [d.id, ...d.group.filter(x => x !== d.id)];
         d.base = { ...this.pos.get(d.id) };

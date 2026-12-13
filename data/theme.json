@@ -377,13 +377,6 @@
       "tilt": 20,
       "dim": 0.15,
       "blur": 0
-    },
-    {
-      "id": "kwnstantinou",
-      "name": "Κωνσταντίνου και Ελένης",
-      "src": "assets/backgrounds/kwnstantinou.mp4",
-      "poster": "assets/backgrounds/kwnstantinou.jpg",
-      "dim": 0.45
     }
   ],
   "_help_backgrounds": "Πίστες: με \"arena\": true η εικόνα μπαίνει πίσω από όλη την οθόνη και το τραπέζι μένει τσόχα με χρώμα felt/feltDark, στεφάνι rim και κλίση tilt (μοίρες)· blur = θόλωμα φόντου σε px. backgrounds: φόντα τραπεζιού. src = εικόνα (jpg/png/webp/gif) ή βίντεο (mp4/webm, παίζει χωρίς ήχο σε λούπα). dim = πόσο σκουραίνει (0–0.8) για να διαβάζονται τα φύλλα. Κενό src = η κλασική τσόχα. Βάλε τα αρχεία στο assets/backgrounds/. Τα GIF καλύτερα να γίνονται mp4 (πολύ μικρότερα)."

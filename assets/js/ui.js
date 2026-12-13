@@ -334,6 +334,7 @@
       this.hand.setCards(v.hand.filter(id => !exIds.includes(id)));
       const canTouch = ['grand', 'exchange', 'play'].includes(v.phase);
       this.hand.setEnabled(canTouch);
+      this.hand.single = v.phase === 'exchange';
 
       this.renderBar();
       [0, 1, 2, 3].forEach(s => this.renderSeat(s));
@@ -483,8 +484,8 @@
       } else if (v.phase === 'exchange') {
         if (!v.exchangeDone[me]) {
           const lab = ['→ ' + this.name((me + 1) % 4), '↑ ' + this.name((me + 2) % 4) + ' (συμπ.)', '← ' + this.name((me + 3) % 4)];
-          html = `<div class="sheet ex"><h2>Ανταλλαγή</h2><p>Σύρε ή επίλεξε ένα φύλλο και πάτα μια θέση.</p><div class="slots">${this.ex.map((id, i) =>
-            `<div class="slot" data-drop="ex${i}" data-slot="${i}">${id ? Theme.mini(id) : ''}<small>${esc(lab[i])}</small></div>`).join('')}</div>
+          html = `<div class="sheet ex"><h2>Ανταλλαγή</h2><p>Σύρε ή επίλεξε ένα φύλλο και πάτα μια θέση.</p><div class="slots">${[2, 1, 0].map(i => { const id = this.ex[i];   // οπτική σειρά όπως κάθονται: αριστερός, συμπαίκτης, δεξιός
+            return `<div class="slot" data-drop="ex${i}" data-slot="${i}">${id ? Theme.mini(id) : ''}<small>${esc(lab[i])}</small></div>`; }).join('')}</div>
             <div class="row"><button class="btn" data-a="exauto">Αυτόματα</button><button class="btn primary" data-a="exgo" ${this.ex.every(Boolean) ? '' : 'disabled'}>Δώσε</button></div></div>`;
         } else html = `<div class="sheet"><p>Περιμένουμε τις ανταλλαγές…</p></div>`;
         lite = true;
